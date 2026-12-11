@@ -1,0 +1,4694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chess.com Replica - Explosion Edition</title>
+<style>
+  * { box-sizing: border-box; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; display: flex; height: 100vh; background: #302e2b; color: #fff; overflow: hidden; }
+  
+  /* Left Navigation Rail */
+  #nav { width: 155px; background: #262421; display: flex; flex-direction: column; padding: 14px 8px; gap: 6px; border-right: 1px solid #1f1e1b; }
+  .logo { font-size: 21px; font-weight: 800; color: #fff; padding: 6px 10px 14px; display: flex; align-items: center; gap: 6px; }
+  .logo span { color: #81b64c; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; color: #c3c2c1; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.15s; }
+  .nav-item:hover, .nav-item.active { background: #363431; color: #fff; }
+  .nav-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+  .btn-signup { background: #81b64c; color: #fff; border: none; padding: 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+  .btn-login { background: #363431; color: #fff; border: none; padding: 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+
+  /* Center Board & Eval Bar */
+  #main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 16px; }
+  #eval-wrap { width: 24px; height: 512px; background: #403d39; border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; position: relative; border: 1px solid #1f1e1b; }
+  #eval-fill { width: 100%; height: 50%; background: #fff; transition: height 0.4s ease; margin-top: auto; }
+  #eval-score { position: absolute; width: 100%; text-align: center; font-size: 10px; font-weight: 800; color: #81b64c; top: 4px; z-index: 2; }
+
+  #board-col { display: flex; flex-direction: column; gap: 8px; }
+  .player-bar { display: flex; justify-content: space-between; align-items: center; width: 512px; }
+  .p-info { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; }
+  .avatar { width: 34px; height: 34px; background: #4b4847; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .clock { background: #262421; padding: 6px 12px; border-radius: 4px; font-family: monospace; font-size: 18px; font-weight: 700; color: #9e9d9b; }
+  .clock.active { background: #fff; color: #111; }
+
+  #board { width: 512px; height: 512px; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); border-radius: 4px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .sq { position: relative; display: flex; align-items: center; justify-content: center; font-size: 46px; cursor: pointer; }
+  .sq.l { background: #ebecd0; }
+  .sq.d { background: #739552; }
+  .sq.sel { background: #f5f682 !important; }
+  .sq.lm { background: rgba(245, 246, 130, 0.55) !important; }
+  .sq.chk { background: #e04f4f !important; animation: pulseChk 0.6s infinite alternate; }
+  @keyframes pulseChk { from { box-shadow: inset 0 0 8px #600; } to { box-shadow: inset 0 0 24px #fff; } }
+
+  /* Animated Move Hints & Piece Hover */
+  .dot::after { content: ""; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.18); position: absolute; animation: pop 0.18s cubic-bezier(.17,.89,.32,1.49); }
+  .cap::after { content: ""; width: 56px; height: 56px; border-radius: 50%; border: 5px solid rgba(255,50,50,0.55); position: absolute; animation: spin 3s linear infinite; }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .pc { z-index: 2; transition: transform 0.15s cubic-bezier(.17,.89,.32,1.49); display: inline-block; }
+  .sq:hover .pc { transform: translateY(-3px) scale(1.06); }
+  .sel .pc { transform: translateY(-6px) scale(1.14); filter: drop-shadow(0 8px 6px rgba(0,0,0,0.45)); }
+  .w { color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+  .k { color: #1a1917; }
+  .coord-r { position: absolute; top: 2px; left: 4px; font-size: 11px; font-weight: 700; }
+  .coord-f { position: absolute; bottom: 2px; right: 4px; font-size: 11px; font-weight: 700; }
+  .l .coord-r, .l .coord-f { color: #739552; }
+  .d .coord-r, .d .coord-f { color: #ebecd0; }
+
+  /* Flying Piece, Explosions & Screen Shake */
+  .fly { position: fixed; z-index: 999; pointer-events: none; font-size: 46px; transition: all 0.22s cubic-bezier(.22,1,.36,1); filter: drop-shadow(0 12px 10px rgba(0,0,0,0.5)); }
+  .pt { position: fixed; border-radius: 50%; pointer-events: none; z-index: 998; transition: all 0.6s cubic-bezier(.16,1,.3,1); }
+  .ring { position: fixed; border-radius: 50%; border: 4px solid #ff9f43; pointer-events: none; z-index: 997; transform: translate(-50%, -50%) scale(0.1); opacity: 1; transition: all 0.45s ease-out; }
+  .shake { animation: shk 0.3s ease; }
+  @keyframes shk { 0%, 100% { transform: translate(0,0); } 20% { transform: translate(-8px, 5px); } 40% { transform: translate(8px, -5px); } 60% { transform: translate(-5px, -3px); } 80% { transform: translate(5px, 3px); } }
+
+  /* Right Panel */
+  #sidebar { width: 340px; background: #262421; display: flex; flex-direction: column; border-left: 1px solid #1f1e1b; }
+  .tabs { display: flex; background: #1f1e1b; }
+  .tab { flex: 1; padding: 12px; text-align: center; font-size: 13px; font-weight: 700; color: #9e9d9b; cursor: pointer; border-bottom: 3px solid transparent; }
+  .tab.active { color: #fff; border-bottom-color: #81b64c; background: #262421; }
+  #panel-body { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  .status-box { background: #1f1e1b; padding: 12px; border-radius: 6px; text-align: center; font-weight: 700; color: #81b64c; font-size: 15px; }
+  .bot-card { display: flex; align-items: center; gap: 10px; padding: 10px; background: #302e2b; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
+  .bot-card.selected { border-color: #81b64c; }
+  .btn-play { background: #81b64c; color: #fff; border: none; padding: 14px; border-radius: 8px; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 #5d8c32; transition: 0.1s; }
+  .btn-play:hover { background: #95c95e; }
+  .btn-play:active { transform: translateY(2px); box-shadow: 0 2px 0 #5d8c32; }
+  #history { flex: 1; background: #1f1e1b; border-radius: 6px; padding: 10px; overflow-y: auto; font-size: 13px; display: grid; grid-template-columns: 36px 1fr 1fr; align-content: start; gap: 4px; }
+  .m-num { color: #7c7a77; }
+</style>
+</head>
+<body>
+
+<div id="nav">
+  <div class="logo">♟️ Chess<span>.com</span></div>
+  <div class="nav-item active" onclick="setMode('play', this)">▶️ Play</div>
+  <div class="nav-item" onclick="setMode('puzzles', this)">🧩 Puzzles</div>
+  <div class="nav-item" onclick="setMode('bots', this)">🤖 Bots</div>
+  <div class="nav-bottom">
+    <button class="btn-signup" onclick="alert('Playing in Guest Mode!')">Sign Up</button>
+    <button class="btn-login" onclick="alert('Logged in as Guest Player')">Log In</button>
+  </div>
+</div>
+
+<div id="main">
+  <div id="eval-wrap">
+    <div id="eval-score">0.0</div>
+    <div id="eval-fill"></div>
+  </div>
+  <div id="board-col">
+    <div class="player-bar">
+      <div class="p-info"><div class="avatar" id="top-av">🤖</div><span id="top-name">Martin (250)</span></div>
+      <div class="clock" id="clk-b">10:00</div>
+    </div>
+    <div id="board"></div>
+    <div class="player-bar">
+      <div class="p-info"><div class="avatar">🧑</div><span>Guest Player (800)</span></div>
+      <div class="clock active" id="clk-w">10:00</div>
+    </div>
+  </div>
+</div>
+
+<div id="sidebar">
+  <div class="tabs">
+    <div class="tab active" id="tab-play" onclick="setMode('play')">Play</div>
+    <div class="tab" id="tab-puzzles" onclick="setMode('puzzles')">Puzzles</div>
+    <div class="tab" id="tab-bots" onclick="setMode('bots')">Bots</div>
+  </div>
+  <div id="panel-body">
+    <div class="status-box" id="status">White to move</div>
+    <div id="bot-list" style="display:none; flex-direction:column; gap:8px;">
+      <div class="bot-card selected" onclick="pickBot('Martin (250)', '👶', 1, this)"><div>👶</div><div><b>Martin</b><br><small>Rating: 250 • Friendly</small></div></div>
+      <div class="bot-card" onclick="pickBot('Nelson (1300)', '😎', 2, this)"><div>😎</div><div><b>Nelson</b><br><small>Rating: 1300 • Aggressive</small></div></div>
+      <div class="bot-card" onclick="pickBot('Stockfish Mini (2200)', '🧠', 3, this)"><div>🧠</div><div><b>Stockfish Mini</b><br><small>Rating: 2200 • Tactical</small></div></div>
+    </div>
+    <button class="btn-play" id="action-btn" onclick="resetGame()">New 10 Min Game</button>
+    <div id="history"></div>
+  </div>
+</div>
+
+<script>
+const G = { wK:"♔", wQ:"♕", wR:"♖", wB:"♗", wN:"♘", wP:"♙", bK:"♚", bQ:"♛", bR:"♜", bB:"♝", bN:"♞", bP:"♟" };
+const V = { P:1, N:3, B:3, R:5, Q:9, K:0 };
+const PUZZLES = [
+  { title: "Back Rank Mate in 1", custom: [[0,6,"bK"],[1,5,"bP"],[1,6,"bP"],[1,7,"bP"],[6,0,"wR"],[7,6,"wK"]], sol: [[6,0],[0,0]] },
+  { title: "Queen Fork & Mate", custom: [[0,4,"bK"],[1,3,"bP"],[1,5,"bP"],[4,4,"wQ"],[5,2,"wB"],[7,4,"wK"]], sol: [[4,4],[1,4]] }
+];
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+
+let bd, tn, sel, lm, last, go, lg, mode = "play", botSkill = 1, wTime = 600, bTime = 600, timer = null, puzIdx = 0, busy = 0;
+
+function sfx(tp) {
+  if (AC.state === "suspended") AC.resume();
+  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+  o.connect(g); g.connect(AC.destination);
+  if (tp === "mv") {
+    o.type = "triangle"; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(85, t + 0.08);
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.08);
+    o.start(t); o.stop(t + 0.08);
+  } else if (tp === "boom") {
+    o.type = "sawtooth"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.35);
+    g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.35);
+    o.start(t); o.stop(t + 0.35);
+  } else if (tp === "win") {
+    [523, 659, 784, 1046].forEach((f, i) => {
+      let o2 = AC.createOscillator(), g2 = AC.createGain();
+      o2.connect(g2); g2.connect(AC.destination); o2.frequency.value = f;
+      g2.gain.setValueAtTime(0.2, t + i * 0.09); g2.gain.exponentialRampToValueAtTime(0.01, t + i * 0.09 + 0.3);
+      o2.start(t + i * 0.09); o2.stop(t + i * 0.09 + 0.3);
+    });
+  }
+}
+
+function explode(x, y, mega = false) {
+  sfx("boom");
+  const count = mega ? 55 : 28;
+  const colors = ["#ff4757", "#ff9f43", "#feca57", "#ffffff", "#ff6b81"];
+
+  const ring = document.createElement("div");
+  ring.className = "ring";
+  const size = mega ? 220 : 120;
+  ring.style.width = size + "px"; ring.style.height = size + "px";
+  ring.style.left = x + "px"; ring.style.top = y + "px";
+  document.body.appendChild(ring);
+  requestAnimationFrame(() => { ring.style.transform = "translate(-50%, -50%) scale(1.4)"; ring.style.opacity = "0"; });
+  setTimeout(() => ring.remove(), 460);
+
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement("div");
+    p.className = "pt";
+    const sz = (mega ? 8 : 5) + Math.random() * 7;
+    const col = colors[Math.floor(Math.random() * colors.length)];
+    p.style.width = sz + "px"; p.style.height = sz + "px";
+    p.style.left = x + "px"; p.style.top = y + "px";
+    p.style.background = col; p.style.boxShadow = `0 0 10px ${col}`;
+    document.body.appendChild(p);
+    const angle = Math.random() * Math.PI * 2;
+    const dist = (mega ? 60 : 30) + Math.random() * (mega ? 120 : 75);
+    requestAnimationFrame(() => {
+      p.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px) scale(0)`;
+      p.style.opacity = "0";
+    });
+    setTimeout(() => p.remove(), 620);
+  }
+
+  const b = document.getElementById("board");
+  b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+}
+
+function setMode(m, el) {
+  mode = m;
+  document.querySelectorAll(".nav-item, .tab").forEach(x => x.classList.remove("active"));
+  if (el) el.classList.add("active");
+  document.getElementById("tab-" + m)?.classList.add("active");
+  document.getElementById("bot-list").style.display = m === "bots" ? "flex" : "none";
+  document.getElementById("action-btn").textContent = m === "puzzles" ? "Next Puzzle" : "New 10 Min Game";
+  if (m === "puzzles") loadPuzzle(); else resetGame();
+}
+
+function pickBot(name, av, skill, el) {
+  botSkill = skill;
+  document.getElementById("top-name").textContent = name;
+  document.getElementById("top-av").textContent = av;
+  document.querySelectorAll(".bot-card").forEach(c => c.classList.remove("selected"));
+  el.classList.add("selected");
+  resetGame();
+}
+
+function loadPuzzle() {
+  clearInterval(timer);
+  bd = Array(8).fill(null).map(() => Array(8).fill(null));
+  const p = PUZZLES[puzIdx % PUZZLES.length];
+  p.custom.forEach(([r, c, piece]) => bd[r][c] = piece);
+  tn = "w"; sel = last = null; lm = []; go = 0; busy = 0; lg = [];
+  document.getElementById("status").textContent = "🧩 Puzzle: " + p.title;
+  document.getElementById("history").innerHTML = "";
+  render();
+}
+
+const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+function pMv(b, r, c) {
+  const p = b[r][c]; if (!p) return [];
+  const cl = p[0], t = p[1], m = [], en = cl === "w" ? "b" : "w";
+  const sl = ds => { for (let [dr, dc] of ds) { let nr = r + dr, nc = c + dc; while (inB(nr, nc)) { if (!b[nr][nc]) m.push([nr, nc]); else { if (b[nr][nc][0] === en) m.push([nr, nc]); break; } nr += dr; nc += dc; } } };
+  if (t === "P") {
+    let d = cl === "w" ? -1 : 1, sr = cl === "w" ? 6 : 1;
+    if (inB(r + d, c) && !b[r + d][c]) { m.push([r + d, c]); if (r === sr && !b[r + 2 * d][c]) m.push([r + 2 * d, c]); }
+    for (let dc of [-1, 1]) if (inB(r + d, c + dc) && b[r + d][c + dc]?.[0] === en) m.push([r + d, c + dc]);
+  } else if (t === "N") { for (let [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) { let nr = r + dr, nc = c + dc; if (inB(nr, nc) && b[nr][nc]?.[0] !== cl) m.push([nr, nc]); } }
+  else if (t === "B") sl([[-1,-1],[-1,1],[1,-1],[1,1]]);
+  else if (t === "R") sl([[-1,0],[1,0],[0,-1],[0,1]]);
+  else if (t === "Q") sl([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+  else if (t === "K") { for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && inB(r + dr, c + dc) && b[r + dr][c + dc]?.[0] !== cl) m.push([r + dr, c + dc]); }
+  return m;
+}
+function chk(b, cl) {
+  let kr, kc, en = cl === "w" ? "b" : "w";
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === cl + "K") { kr = r; kc = c; }
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c]?.[0] === en && pMv(b, r, c).some(([x, y]) => x === kr && y === kc)) return 1;
+  return 0;
+}
+
+const lMv = (b, r, c) => b[r][c] ? pMv(b, r, c).filter(([nr, nc]) => { let cp = b.map(x => [...x]); cp[nr][nc] = cp[r][c]; cp[r][c] = null; return !chk(cp, b[r][c][0]); }) : [];
+function allMv(b, cl) { let a = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c]?.[0] === cl) for (let t of lMv(b, r, c)) a.push({ f: [r, c], t }); return a; }
+
+function updateEval() {
+  let diff = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (bd[r][c]) diff += (bd[r][c][0] === "w" ? 1 : -1) * V[bd[r][c][1]];
+  let pct = Math.max(5, Math.min(95, 50 + diff * 4));
+  document.getElementById("eval-fill").style.height = pct + "%";
+  document.getElementById("eval-score").textContent = (diff > 0 ? "+" : "") + diff.toFixed(1);
+}
+
+function mv(f, t) {
+  busy = 1;
+  let [r1, c1] = f, [r2, c2] = t, p = bd[r1][c1], cp = bd[r2][c2];
+  let sqs = document.querySelectorAll(".sq"), s1 = sqs[r1 * 8 + c1], s2 = sqs[r2 * 8 + c2];
+  let rc1 = s1.getBoundingClientRect(), rc2 = s2.getBoundingClientRect();
+
+  let fl = document.createElement("div");
+  fl.className = "fly " + (p[0] === "w" ? "w" : "k");
+  fl.textContent = G[p];
+  fl.style.left = (rc1.left + rc1.width / 2 - 22) + "px";
+  fl.style.top = (rc1.top + rc1.height / 2 - 25) + "px";
+  document.body.appendChild(fl);
+  const oldPc = s1.querySelector(".pc"); if (oldPc) oldPc.remove();
+
+  requestAnimationFrame(() => {
+    fl.style.left = (rc2.left + rc2.width / 2 - 22) + "px";
+    fl.style.top = (rc2.top + rc2.height / 2 - 25) + "px";
+  });
+
+  setTimeout(() => {
+    fl.remove();
+    const cx = rc2.left + rc2.width / 2, cy = rc2.top + rc2.height / 2;
+
+    if (mode === "puzzles") {
+      const puz = PUZZLES[puzIdx % PUZZLES.length];
+      if (r1 === puz.sol[0][0] && c1 === puz.sol[0][1] && r2 === puz.sol[1][0] && c2 === puz.sol[1][1]) {
+        bd[r2][c2] = p; bd[r1][c1] = null; sel = null; lm = []; last = { f, t };
+        explode(cx, cy, true); sfx("win");
+        document.getElementById("status").textContent = "✅ Puzzle Solved! (+15 Rating)";
+        puzIdx++; busy = 0; render(); return;
+      } else {
+        document.getElementById("status").textContent = "❌ Incorrect move, try again!";
+        sel = null; lm = []; busy = 0; render(); return;
+      }
+    }
+
+    bd[r2][c2] = p; bd[r1][c1] = null;
+    if (p === "wP" && r2 === 0) bd[r2][c2] = "wQ";
+    if (p === "bP" && r2 === 7) bd[r2][c2] = "bQ";
+
+    if (cp) explode(cx, cy, cp[1] === "Q"); else sfx("mv");
+
+    lg.push((p[1] === "P" ? "" : p[1]) + (cp ? "x" : "") + "abcdefgh"[c2] + (8 - r2));
+    let h = document.getElementById("history"); h.innerHTML = "";
+    for (let i = 0; i < lg.length; i += 2) h.innerHTML += `<div class="m-num">${i/2+1}.</div><div>${lg[i]}</div><div>${lg[i+1]||""}</div>`;
+    h.scrollTop = h.scrollHeight;
+
+    last = { f, t }; sel = null; lm = []; tn = tn === "w" ? "b" : "w";
+    document.getElementById("clk-w").classList.toggle("active", tn === "w");
+    document.getElementById("clk-b").classList.toggle("active", tn === "b");
+    updateEval();
+
+    let nx = allMv(bd, tn), ic = chk(bd, tn), st = document.getElementById("status");
+    if (!nx.length) {
+      go = 1; clearInterval(timer);
+      if (ic) { explode(cx, cy, true); sfx("win"); st.textContent = `💥 Checkmate! ${tn === "w" ? "Black" : "White"} Wins!`; }
+      else st.textContent = "Draw by Stalemate";
+    } else {
+      st.textContent = (tn === "w" ? "White" : "Black") + " to move" + (ic ? " (Check!)" : "");
+    }
+    busy = 0; render();
+    if (!go && tn === "b") setTimeout(bot, 300);
+  }, 220);
+}
+
+function bot() {
+  let ms = allMv(bd, "b"); if (!ms.length) return;
+  if (botSkill === 1) { let pk = ms[Math.random() * ms.length | 0]; mv(pk.f, pk.t); return; }
+  let bs = -1e9, bm = [];
+  for (let m of ms) {
+    let tg = bd[m.t[0]][m.t[1]];
+    let sc = (tg ? V[tg[1]] * 10 : 0) + (3.5 - Math.abs(3.5 - m.t[1])) + (botSkill === 3 ? m.t[0] * 0.5 : 0);
+    if (sc > bs) { bs = sc; bm = [m]; } else if (sc === bs) bm.push(m);
+  }
+  let pk = bm[Math.random() * bm.length | 0];
+  mv(pk.f, pk.t);
+}
+
+function clk(r, c) {
+  if (go || busy || (tn === "b" && mode !== "puzzles")) return;
+  if (sel && lm.some(([x, y]) => x === r && y === c)) { mv(sel, [r, c]); return; }
+  if (bd[r][c]?.[0] === tn) { sel = [r, c]; lm = lMv(bd, r, c); } else { sel = null; lm = []; }
+  render();
+}
+
+function render() {
+  let el = document.getElementById("board"); el.innerHTML = "";
+  let wc = chk(bd, "w"), bc = chk(bd, "b");
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    let d = document.createElement("div");
+    d.className = "sq " + ((r + c) % 2 ? "d" : "l");
+    if (c === 0) d.innerHTML += `<span class="coord-r">${8 - r}</span>`;
+    if (r === 7) d.innerHTML += `<span class="coord-f">${"abcdefgh"[c]}</span>`;
+    if (sel && sel[0] === r && sel[1] === c) d.classList.add("sel");
+    if (last && ((last.f[0] === r && last.f[1] === c) || (last.t[0] === r && last.t[1] === c))) d.classList.add("lm");
+    let p = bd[r][c];
+    if ((p === "wK" && wc) || (p === "bK" && bc)) d.classList.add("chk");
+    if (lm.some(([x, y]) => x === r && y === c)) d.classList.add(p ? "cap" : "dot");
+    if (p) d.innerHTML += `<span class="pc ${p[0] === "w" ? "w" : "k"}">${G[p]}</span>`;
+    d.onclick = () => clk(r, c);
+    el.appendChild(d);
+  }
+}
+
+function fmt(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+
+function resetGame() {
+  if (mode === "puzzles") { loadPuzzle(); return; }
+  bd = [["bR","bN","bB","bQ","bK","bB","bN","bR"],Array(8).fill("bP"),Array(8).fill(null),Array(8).fill(null),Array(8).fill(null),Array(8).fill(null),Array(8).fill("wP"),["wR","wN","wB","wQ","wK","wB","wN","wR"]];
+  tn = "w"; sel = last = null; lm = []; go = 0; busy = 0; lg = []; wTime = 600; bTime = 600;
+  document.getElementById("clk-w").textContent = "10:00"; document.getElementById("clk-b").textContent = "10:00";
+  document.getElementById("status").textContent = "White to move";
+  document.getElementById("history").innerHTML = "";
+  updateEval(); render();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (go) return;
+    if (tn === "w") { wTime--; document.getElementById("clk-w").textContent = fmt(wTime); if (wTime <= 0) { go = 1; document.getElementById("status").textContent = "Black Wins on Time!"; } }
+    else { bTime--; document.getElementById("clk-b").textContent = fmt(bTime); if (bTime <= 0) { go = 1; document.getElementById("status").textContent = "White Wins on Time!"; } }
+  }, 1000);
+}
+resetGame();
+</script>
+</body>
+</html>
+<style>
+  .combo-txt {
+    position: fixed; z-index: 1000; pointer-events: none;
+    font-size: 22px; font-weight: 900; font-style: italic;
+    color: #ffeaa7; text-shadow: 0 0 12px #ff4757, 0 3px 0 #b33939;
+    transform: translate(-50%, -50%) scale(0.4);
+    animation: comboPop 1.15s cubic-bezier(.17,.89,.32,1.49) forwards;
+    white-space: nowrap;
+  }
+  @keyframes comboPop {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.3); }
+    20% { opacity: 1; transform: translate(-50%, -70%) scale(1.2); }
+    80% { opacity: 1; transform: translate(-50%, -105%) scale(1.0); }
+    100% { opacity: 0; transform: translate(-50%, -130%) scale(0.9); }
+  }
+</style>
+
+<script>
+(function() {
+  let streaks = {}; // Tracks capture count per piece coordinate "r,c"
+  let currentCombo = 1;
+
+  // Hook into resetGame & loadPuzzle to clear streaks on new games
+  const origReset = resetGame;
+  resetGame = function() {
+    streaks = {};
+    currentCombo = 1;
+    origReset.apply(this, arguments);
+  };
+
+  const origPuzzle = loadPuzzle;
+  loadPuzzle = function() {
+    streaks = {};
+    currentCombo = 1;
+    origPuzzle.apply(this, arguments);
+  };
+
+  // Escalate explosion size, particles, and pitch based on currentCombo
+  const origExplode = explode;
+  explode = function(x, y, mega = false) {
+    const level = Math.max(1, currentCombo);
+    origExplode(x, y, mega || level >= 2);
+
+    if (level >= 2) {
+      // Extra shockwave rings & fireballs scaled by combo count
+      const extraParticles = Math.min(90, level * 22);
+      const colors = ["#ff4757", "#ff9f43", "#feca57", "#00f2fe", "#ff007f", "#ffffff"];
+
+      for (let r = 0; r < Math.min(3, level - 1); r++) {
+        setTimeout(() => {
+          const ring = document.createElement("div");
+          ring.className = "ring";
+          const sz = 140 + level * 65;
+          ring.style.width = sz + "px";
+          ring.style.height = sz + "px";
+          ring.style.borderColor = colors[r % colors.length];
+          ring.style.borderWidth = (4 + level) + "px";
+          ring.style.left = x + "px";
+          ring.style.top = y + "px";
+          document.body.appendChild(ring);
+          requestAnimationFrame(() => {
+            ring.style.transform = "translate(-50%, -50%) scale(1.6)";
+            ring.style.opacity = "0";
+          });
+          setTimeout(() => ring.remove(), 500);
+        }, r * 90);
+      }
+
+      for (let i = 0; i < extraParticles; i++) {
+        const p = document.createElement("div");
+        p.className = "pt";
+        const sz = 6 + Math.random() * (6 + level * 2);
+        const col = colors[Math.floor(Math.random() * colors.length)];
+        p.style.width = sz + "px";
+        p.style.height = sz + "px";
+        p.style.left = x + "px";
+        p.style.top = y + "px";
+        p.style.background = col;
+        p.style.boxShadow = `0 0 ${10 + level * 3}px ${col}`;
+        document.body.appendChild(p);
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 50 + Math.random() * (90 + level * 45);
+        requestAnimationFrame(() => {
+          p.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px) scale(0)`;
+          p.style.opacity = "0";
+        });
+        setTimeout(() => p.remove(), 680);
+      }
+
+      // Floating Combo Banner
+      const labels = ["", "", "🔥 2x DOUBLE KILL!", "⚡ 3x RAMPAGE!", "💀 4x UNSTOPPABLE!", "☄️ 5x GODLIKE!"];
+      const text = labels[level] || `💥 ${level}x LEGENDARY STREAK!`;
+      const banner = document.createElement("div");
+      banner.className = "combo-txt";
+      banner.textContent = text;
+      banner.style.fontSize = Math.min(36, 20 + level * 3) + "px";
+      banner.style.left = x + "px";
+      banner.style.top = y + "px";
+      document.body.appendChild(banner);
+      setTimeout(() => banner.remove(), 1200);
+
+      // Rising Combo Chime
+      if (AC.state === "suspended") AC.resume();
+      const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+      o.connect(g); g.connect(AC.destination);
+      o.type = "sine";
+      o.frequency.setValueAtTime(350 + level * 110, t);
+      o.frequency.exponentialRampToValueAtTime(520 + level * 140, t + 0.18);
+      g.gain.setValueAtTime(0.28, t);
+      g.gain.exponentialRampToValueAtTime(0.01, t + 0.22);
+      o.start(t); o.stop(t + 0.22);
+    }
+  };
+
+  // Wrap mv() to transfer a piece's streak to its new square and increment on captures
+  const origMv = mv;
+  mv = function(f, t) {
+    const fromKey = f[0] + "," + f[1];
+    const toKey = t[0] + "," + t[1];
+    const isCapture = Boolean(bd[t[0]][t[1]]);
+    const prevStreak = streaks[fromKey] || 0;
+
+    delete streaks[fromKey];
+    if (isCapture) {
+      const nextStreak = prevStreak + 1;
+      streaks[toKey] = nextStreak;
+      currentCombo = nextStreak;
+    } else {
+      if (prevStreak > 0) streaks[toKey] = prevStreak;
+      currentCombo = 1;
+    }
+
+    origMv.apply(this, arguments);
+  };
+})();
+</script>
+<style>
+  .move-badge {
+    position: absolute; top: -6px; right: -6px; z-index: 20;
+    width: 22px; height: 22px; border-radius: 50%;
+    font-size: 11px; font-weight: 900; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    animation: badgePop 0.3s cubic-bezier(.17,.89,.32,1.49);
+    pointer-events: none;
+  }
+  @keyframes badgePop { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0); } }
+
+  /* Full-Screen Levy Rozman Brilliant Cutscene */
+  #levy-cutscene {
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle, rgba(27,172,166,0.45) 0%, rgba(10,15,25,0.92) 100%);
+    animation: levyFade 2.6s ease-in-out forwards;
+    overflow: hidden;
+  }
+  .levy-title {
+    font-size: 74px; font-weight: 900; font-style: italic; letter-spacing: 3px;
+    color: #1baca6; text-shadow: 0 0 25px #00f2fe, 0 6px 0 #0b4f4c, 0 12px 30px #000;
+    transform: scale(0.2);
+    animation: levySlam 0.55s cubic-bezier(.17,.89,.32,1.49) forwards;
+  }
+  .levy-sub {
+    font-size: 28px; font-weight: 900; color: #fff; margin-top: 8px;
+    background: #1baca6; padding: 8px 24px; border-radius: 50px;
+    box-shadow: 0 0 25px rgba(27,172,166,0.9);
+    text-transform: uppercase; letter-spacing: 2px;
+    opacity: 0; animation: levySubIn 0.4s 0.3s ease forwards;
+  }
+  .levy-quote {
+    font-size: 20px; font-weight: 800; color: #feca57; margin-top: 14px;
+    text-shadow: 0 2px 8px #000;
+    opacity: 0; animation: levySubIn 0.4s 0.5s ease forwards;
+  }
+  @keyframes levySlam {
+    0% { transform: scale(3) rotate(-8deg); opacity: 0; }
+    70% { transform: scale(0.95) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  @keyframes levySubIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes levyFade {
+    0%, 78% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+</style>
+
+<script>
+(function() {
+  let lastBadge = null;
+
+  function triggerLevyCutscene(pieceType) {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    // Dramatic Levy Rozman "BRILLIANT!!" Synth Fanfare
+    [261.6, 329.6, 392.0, 523.3, 659.3, 1046.5].forEach((freq, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = i % 2 === 0 ? "sawtooth" : "triangle";
+      o.connect(g); g.connect(AC.destination);
+      o.frequency.setValueAtTime(freq, t + i * 0.06);
+      g.gain.setValueAtTime(0.22, t + i * 0.06);
+      g.gain.exponentialRampToValueAtTime(0.005, t + i * 0.06 + 0.65);
+      o.start(t + i * 0.06); o.stop(t + i * 0.06 + 0.65);
+    });
+
+    const hypeLine = pieceType === "R"
+      ? "🗣️ \"AND HE SACRIFICES... THE ROOOOOOOOK!!\""
+      : "🗣️ \"OH!! HE FOUND THE BRILLIANT MOVE!!\"";
+
+    const cut = document.createElement("div");
+    cut.id = "levy-cutscene";
+    cut.innerHTML = `
+      <div class="levy-title">!! BRILLIANT !!</div>
+      <div class="levy-sub">LEVY ROZMAN STYLE!!!!</div>
+      <div class="levy-quote">${hypeLine}</div>
+    `;
+    document.body.appendChild(cut);
+    setTimeout(() => cut.remove(), 2650);
+  }
+
+  function isSquareAttacked(b, r, c, byColor) {
+    for (let rr = 0; rr < 8; rr++) {
+      for (let cc = 0; cc < 8; cc++) {
+        if (b[rr][cc]?.[0] === byColor) {
+          if (pMv(b, rr, cc).some(([mr, mc]) => mr === r && mc === c)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function classifyMove(f, t, piece, captured) {
+    const [r1, c1] = f, [r2, c2] = t;
+    const myColor = piece[0];
+    const enemy = myColor === "w" ? "b" : "w";
+    const myVal = V[piece[1]] || 0;
+    const capVal = captured ? (V[captured[1]] || 0) : 0;
+
+    // Simulate board after move
+    const sim = bd.map(row => [...row]);
+    sim[r2][c2] = piece;
+    sim[r1][c1] = null;
+
+    const givesCheck = chk(sim, enemy);
+    const isAttacked = isSquareAttacked(sim, r2, c2, enemy);
+    const isDefended = isSquareAttacked(sim, r2, c2, myColor);
+
+    // 1. BRILLIANT (!!): Sacrificing a piece (value >= 3) onto an attacked square with check/capture, or Rook sacrifice!
+    if (myVal >= 3 && isAttacked && (!isDefended || capVal < myVal) && (givesCheck || captured || piece[1] === "R")) {
+      return { icon: "!!", label: "Brilliant", color: "#1baca6", brilliant: true };
+    }
+    // 2. BLUNDER (??): Leaving Queen/Rook/Minor piece hanging for free with no check/capture
+    if (myVal >= 3 && isAttacked && !isDefended && !captured && !givesCheck) {
+      return { icon: "??", label: "Blunder", color: "#ca3431" };
+    }
+    // 3. MISTAKE (?) / INACCURACY (?!): Trading down unfavorably
+    if (isAttacked && capVal > 0 && myVal - capVal >= 2) {
+      return { icon: "?", label: "Mistake", color: "#e58f2a" };
+    }
+    // 4. GREAT MOVE (!): Winning material or delivering check
+    if (capVal > myVal || (givesCheck && !isAttacked)) {
+      return { icon: "!", label: "Great Move", color: "#5c8bb0" };
+    }
+    // 5. BEST MOVE (★): Equal/good capture or strong center push
+    if (captured || (r2 >= 3 && r2 <= 4 && c2 >= 3 && c2 <= 4)) {
+      return { icon: "★", label: "Best Move", color: "#96bc4b" };
+    }
+    // 6. GOOD MOVE (✓)
+    return { icon: "✓", label: "Good", color: "#81b64c" };
+  }
+
+  // Wrap mv() to classify player moves and launch the Levy cutscene on Brilliants
+  const prevMv = mv;
+  mv = function(f, t) {
+    const piece = bd[f[0]][f[1]];
+    const captured = bd[t[0]][t[1]];
+    const isHuman = piece && piece[0] === "w";
+    let rating = null;
+
+    if (isHuman && mode !== "puzzles") {
+      rating = classifyMove(f, t, piece, captured);
+    }
+
+    prevMv.apply(this, arguments);
+
+    if (rating) {
+      lastBadge = { r: t[0], c: t[1], ...rating };
+      setTimeout(() => {
+        const st = document.getElementById("status");
+        if (st && !go) {
+          st.innerHTML += ` • <span style="color:${rating.color}">${rating.icon} ${rating.label}</span>`;
+        }
+        if (rating.brilliant) {
+          triggerLevyCutscene(piece[1]);
+        }
+      }, 235);
+    } else if (!isHuman) {
+      lastBadge = null;
+    }
+  };
+
+  // Wrap render() to draw the Chess.com badge icon onto the moved square
+  const prevRender = render;
+  render = function() {
+    prevRender.apply(this, arguments);
+    if (lastBadge) {
+      const sqs = document.querySelectorAll(".sq");
+      const targetSq = sqs[lastBadge.r * 8 + lastBadge.c];
+      if (targetSq) {
+        const b = document.createElement("div");
+        b.className = "move-badge";
+        b.style.background = lastBadge.color;
+        b.textContent = lastBadge.icon;
+        targetSq.appendChild(b);
+      }
+    }
+  };
+
+  const prevReset = resetGame;
+  resetGame = function() {
+    lastBadge = null;
+    prevReset.apply(this, arguments);
+  };
+})();
+</script>
+<style>
+  #cm-edit-overlay {
+    position: fixed; inset: 0; z-index: 10000;
+    background: radial-gradient(circle, rgba(15,15,25,0.65) 0%, rgba(0,0,0,0.94) 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden; animation: editFadeIn 0.25s ease forwards;
+  }
+  @keyframes editFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* White Beat-Drop Flash */
+  .beat-flash {
+    position: fixed; inset: 0; background: #fff; z-index: 10005; pointer-events: none;
+    animation: flashOut 0.45s ease-out forwards;
+  }
+  @keyframes flashOut { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+
+  /* CapCut / TikTok Velocity Stage */
+  #edit-stage {
+    position: relative; width: 340px; height: 340px; border-radius: 16px;
+    border: 4px solid #fff; box-shadow: 0 0 40px #ff007f, 0 0 80px #00f2fe;
+    overflow: hidden; background: #1e1e1e;
+    animation: beatZoom 0.6s cubic-bezier(.17,.89,.32,1.49) infinite alternate;
+  }
+  @keyframes beatZoom {
+    0% { transform: scale(1) rotate(-1.5deg); filter: contrast(1.1) saturate(1.2); }
+    100% { transform: scale(1.12) rotate(1.5deg); filter: contrast(1.35) saturate(1.6) drop-shadow(-4px 0 #ff007f) drop-shadow(4px 0 #00f2fe); }
+  }
+
+  .edit-mini-board {
+    width: 100%; height: 100%; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  }
+  .edit-sq { display: flex; align-items: center; justify-content: center; font-size: 30px; position: relative; }
+  .edit-sq.l { background: #ebecd0; }
+  .edit-sq.d { background: #739552; }
+  .edit-sq.win-sq { background: #ff007f !important; box-shadow: inset 0 0 20px #fff; animation: pulseWin 0.3s infinite alternate; }
+  @keyframes pulseWin { from { filter: brightness(1); } to { filter: brightness(1.5); } }
+
+  /* CapCut Kinetic Captions */
+  #edit-caption {
+    position: absolute; top: 14%; z-index: 10002;
+    font-size: 54px; font-weight: 900; font-style: italic; text-transform: uppercase;
+    color: #fff; text-align: center; letter-spacing: 2px;
+    text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 0 25px #ff007f;
+    animation: captionSlam 0.35s cubic-bezier(.17,.89,.32,1.49);
+    pointer-events: none;
+  }
+  @keyframes captionSlam {
+    0% { transform: scale(2.4) rotate(-6deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .edit-controls {
+    margin-top: 28px; display: flex; gap: 12px; z-index: 10003;
+  }
+  .edit-btn {
+    padding: 12px 22px; font-size: 15px; font-weight: 800; border-radius: 50px;
+    border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6); transition: transform 0.15s;
+  }
+  .edit-btn:hover { transform: scale(1.07); }
+  .btn-replay { background: linear-gradient(45deg, #00f2fe, #ff007f); color: #fff; }
+  .btn-close { background: #fff; color: #111; }
+</style>
+
+<script>
+(function() {
+  let savedCheckmate = null;
+
+  function playPhonkDrop() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    // Heavy 808 Bass + Phonk Cowbell Melody
+    const notes = [130.8, 130.8, 155.6, 130.8, 174.6, 164.8, 130.8, 196.0];
+    notes.forEach((freq, i) => {
+      const start = t + i * 0.28;
+      // Sub-bass kick
+      const bass = AC.createOscillator(), bg = AC.createGain();
+      bass.type = "sine";
+      bass.frequency.setValueAtTime(110, start);
+      bass.frequency.exponentialRampToValueAtTime(36, start + 0.24);
+      bg.gain.setValueAtTime(0.45, start);
+      bg.gain.exponentialRampToValueAtTime(0.01, start + 0.25);
+      bass.connect(bg); bg.connect(AC.destination);
+      bass.start(start); bass.stop(start + 0.25);
+
+      // Phonk lead
+      const lead = AC.createOscillator(), lg = AC.createGain();
+      lead.type = "sawtooth";
+      lead.frequency.setValueAtTime(freq * 2, start);
+      lg.gain.setValueAtTime(0.16, start);
+      lg.gain.exponentialRampToValueAtTime(0.005, start + 0.22);
+      lead.connect(lg); lg.connect(AC.destination);
+      lead.start(start); lead.stop(start + 0.22);
+    });
+  }
+
+  function triggerFlash() {
+    const f = document.createElement("div");
+    f.className = "beat-flash";
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 460);
+  }
+
+  window.launchCheckmateEdit = function() {
+    if (!savedCheckmate) return;
+    const old = document.getElementById("cm-edit-overlay");
+    if (old) old.remove();
+
+    const { preBoard, postBoard, from, to, notation } = savedCheckmate;
+
+    const overlay = document.createElement("div");
+    overlay.id = "cm-edit-overlay";
+    overlay.innerHTML = `
+      <div id="edit-caption">WAIT FOR IT...</div>
+      <div id="edit-stage"><div class="edit-mini-board" id="edit-grid"></div></div>
+      <div class="edit-controls">
+        <button class="edit-btn btn-replay" onclick="launchCheckmateEdit()">🔁 Replay Edit</button>
+        <button class="edit-btn btn-close" onclick="document.getElementById('cm-edit-overlay').remove()">✖ Close</button>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const grid = document.getElementById("edit-grid");
+    const cap = document.getElementById("edit-caption");
+
+    function drawMini(bState, highlightTo) {
+      grid.innerHTML = "";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement("div");
+          sq.className = "edit-sq " + ((r + c) % 2 ? "d" : "l");
+          if (highlightTo && r === to[0] && c === to[1]) sq.classList.add("win-sq");
+          const p = bState[r][c];
+          if (p) sq.innerHTML = `<span class="${p[0] === 'w' ? 'w' : 'k'}">${G[p]}</span>`;
+          grid.appendChild(sq);
+        }
+      }
+    }
+
+    // Phase 1: Slow-motion build-up before final strike
+    drawMini(preBoard, false);
+    playPhonkDrop();
+
+    // Phase 2: BEAT DROP! Slam the checkmate move + white flash + fireworks
+    setTimeout(() => {
+      triggerFlash();
+      drawMini(postBoard, true);
+      cap.style.animation = "none"; void cap.offsetWidth; cap.style.animation = "captionSlam 0.35s cubic-bezier(.17,.89,.32,1.49)";
+      cap.textContent = `💀 ${notation}# 💀`;
+      explode(window.innerWidth / 2, window.innerHeight / 2, true);
+    }, 650);
+
+    // Phase 3: Hype CapCut Caption Switch
+    setTimeout(() => {
+      triggerFlash();
+      cap.style.animation = "none"; void cap.offsetWidth; cap.style.animation = "captionSlam 0.35s cubic-bezier(.17,.89,.32,1.49)";
+      cap.textContent = "🔥 HE COOKED 🔥";
+      explode(window.innerWidth * 0.3, window.innerHeight * 0.4, false);
+      explode(window.innerWidth * 0.7, window.innerHeight * 0.4, false);
+    }, 1450);
+
+    // Phase 4: Finale Freeze-Frame
+    setTimeout(() => {
+      cap.style.animation = "none"; void cap.offsetWidth; cap.style.animation = "captionSlam 0.35s cubic-bezier(.17,.89,.32,1.49)";
+      cap.textContent = "🎬 ABSOLUTE CINEMA 🎬";
+    }, 2250);
+  };
+
+  // Hook into mv() to capture the exact before/after board state on Checkmate
+  const baseMv = mv;
+  mv = function(f, t) {
+    const preSnapshot = bd.map(r => [...r]);
+    const piece = bd[f[0]][f[1]];
+    const captured = bd[t[0]][t[1]];
+    const notation = (piece[1] === "P" ? "" : piece[1]) + (captured ? "x" : "") + "abcdefgh"[t[1]] + (8 - t[0]);
+
+    baseMv.apply(this, arguments);
+
+    setTimeout(() => {
+      // Check if white just delivered checkmate
+      if (go === 1 && tn === "b" && chk(bd, "b")) {
+        savedCheckmate = {
+          preBoard: preSnapshot,
+          postBoard: bd.map(r => [...r]),
+          from: f,
+          to: t,
+          notation: notation
+        };
+        setTimeout(launchCheckmateEdit, 500);
+      }
+    }, 240);
+  };
+})();
+</script>
+<style>
+  /* Menacing JoJo Kanji & Jotaro Cutscene */
+  #jojo-cutscene {
+    position: fixed; inset: 0; z-index: 10010; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle, rgba(142, 68, 173, 0.55) 0%, rgba(10, 5, 20, 0.96) 100%);
+    animation: jojoFade 3.2s ease-in-out forwards;
+    overflow: hidden;
+  }
+  @keyframes jojoFade { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+
+  .jojo-invert {
+    filter: invert(1) hue-rotate(180deg) contrast(1.4) !important;
+    transition: filter 0.15s;
+  }
+
+  .jojo-title {
+    font-size: 64px; font-weight: 900; font-style: italic;
+    color: #e056fd; text-shadow: 0 0 25px #be2edd, 0 5px 0 #300a42, 0 12px 30px #000;
+    animation: jojoSlam 0.45s cubic-bezier(.17,.89,.32,1.49);
+    text-align: center;
+  }
+  .jojo-sub {
+    font-size: 26px; font-weight: 900; color: #feca57; margin-top: 10px;
+    background: #4a148c; border: 2px solid #e056fd; padding: 8px 24px; border-radius: 8px;
+    box-shadow: 0 0 25px #be2edd; letter-spacing: 2px;
+  }
+  @keyframes jojoSlam {
+    0% { transform: scale(2.8) rotate(6deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .menacing {
+    position: fixed; font-size: 38px; font-weight: 900; color: #be2edd;
+    text-shadow: 0 0 12px #000, 0 0 20px #e056fd; pointer-events: none; z-index: 10012;
+    animation: floatMenace 2.6s ease-out forwards;
+  }
+  @keyframes floatMenace {
+    0% { transform: translateY(20px) scale(0.6) rotate(-10deg); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(-90px) scale(1.2) rotate(10deg); opacity: 0; }
+  }
+
+  /* Jotaro & Star Platinum Stand Aura on Board */
+  .jotaro-unit {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 0 10px #be2edd) drop-shadow(0 0 18px #00f2fe);
+    animation: standHover 1.2s ease-in-out infinite alternate;
+  }
+  .stand-spirit {
+    position: absolute; top: -14px; right: -14px; font-size: 24px;
+    filter: drop-shadow(0 0 8px #e056fd);
+    animation: standFloat 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes standHover { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+  @keyframes standFloat { from { transform: translate(0, 0) scale(0.95); } to { transform: translate(3px, -5px) scale(1.15); } }
+</style>
+
+<script>
+(function() {
+  // Register Jotaro Kujo ("wJ") in piece glyphs & values
+  G.wJ = "🧢";
+  V.J = 99;
+
+  function playJoJoTimeStop() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    // Heavy Time-Stop Bass Drop + Dramatic Chord
+    const bass = AC.createOscillator(), bg = AC.createGain();
+    bass.type = "sawtooth";
+    bass.frequency.setValueAtTime(180, t);
+    bass.frequency.exponentialRampToValueAtTime(26, t + 0.85);
+    bg.gain.setValueAtTime(0.55, t);
+    bg.gain.exponentialRampToValueAtTime(0.005, t + 0.9);
+    bass.connect(bg); bg.connect(AC.destination);
+    bass.start(t); bass.stop(t + 0.9);
+
+    [220, 261.6, 329.6, 440, 659.3].forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "triangle"; o.connect(g); g.connect(AC.destination);
+      o.frequency.setValueAtTime(f, t + 0.1 + i * 0.05);
+      g.gain.setValueAtTime(0.2, t + 0.1 + i * 0.05);
+      g.gain.exponentialRampToValueAtTime(0.005, t + 1.1);
+      o.start(t + 0.1 + i * 0.05); o.stop(t + 1.1);
+    });
+  }
+
+  function triggerJotaroAwakening(r, c) {
+    playJoJoTimeStop();
+    document.body.classList.add("jojo-invert");
+    setTimeout(() => document.body.classList.remove("jojo-invert"), 450);
+
+    // Spawn floating "ゴゴゴ" (Menacing) symbols
+    for (let i = 0; i < 14; i++) {
+      const m = document.createElement("div");
+      m.className = "menacing";
+      m.textContent = "ゴゴゴ";
+      m.style.left = (10 + Math.random() * 80) + "vw";
+      m.style.top = (20 + Math.random() * 65) + "vh";
+      document.body.appendChild(m);
+      setTimeout(() => m.remove(), 2650);
+    }
+
+    const cut = document.createElement("div");
+    cut.id = "jojo-cutscene";
+    cut.innerHTML = `
+      <div class="jojo-title">ゴゴ YARE YARE DAZE... ゴゴ</div>
+      <div class="jojo-sub">⭐ STAND AWAKENED: JOTARO KUJO & STAR PLATINUM ⭐</div>
+    `;
+    document.body.appendChild(cut);
+    setTimeout(() => cut.remove(), 3250);
+
+    // Transform Pawn into Jotaro Kujo!
+    bd[r][c] = "wJ";
+    const st = document.getElementById("status");
+    if (st) {
+      st.innerHTML = `<span style="color:#e056fd">🧢 "YARE YARE DAZE..." — JOTARO AWAKENED!</span>`;
+    }
+    render();
+  }
+
+  // Give Jotaro ("wJ") Star Platinum Movement (Queen + Knight combined!)
+  const origPMv = pMv;
+  pMv = function(b, r, c) {
+    const p = b[r][c];
+    if (p === "wJ") {
+      const moves = [];
+      const dirs = [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+      for (let [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inB(nr, nc)) {
+          if (!b[nr][nc]) moves.push([nr, nc]);
+          else { if (b[nr][nc][0] === "b") moves.push([nr, nc]); break; }
+          nr += dr; nc += dc;
+        }
+      }
+      for (let [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        let nr = r + dr, nc = c + dc;
+        if (inB(nr, nc) && b[nr][nc]?.[0] !== "w") moves.push([nr, nc]);
+      }
+      return moves;
+    }
+    return origPMv.apply(this, arguments);
+  };
+
+  // Intercept mv(): 1-in-100 chance when a White Pawn ("wP") is about to get captured!
+  const prevMv = mv;
+  mv = function(f, t) {
+    const attacker = bd[f[0]][f[1]];
+    const victim = bd[t[0]][t[1]];
+
+    // Check if an enemy piece is about to capture your Pawn ("wP")
+    if (victim === "wP" && attacker && attacker[0] === "b") {
+      // 1 in 100 chance (Math.random() < 0.01)
+      if (Math.random() < 0.01) {
+        sel = null; lm = [];
+        tn = "w"; // Time stops — it's Jotaro's turn immediately!
+        document.getElementById("clk-w")?.classList.add("active");
+        document.getElementById("clk-b")?.classList.remove("active");
+        triggerJotaroAwakening(t[0], t[1]);
+        return; // Cancel the enemy's capture!
+      }
+    }
+
+    // If Jotaro captures a piece, unleash Star Platinum ORA ORA barrage!
+    const isJotaroAttack = attacker === "wJ" && Boolean(victim);
+    prevMv.apply(this, arguments);
+
+    if (isJotaroAttack) {
+      setTimeout(() => {
+        const sqs = document.querySelectorAll(".sq");
+        const targetSq = sqs[t[0] * 8 + t[1]];
+        if (targetSq) {
+          const rc = targetSq.getBoundingClientRect();
+          const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+          // 4-hit ORA ORA explosion barrage!
+          [0, 110, 220, 330].forEach((delay, idx) => {
+            setTimeout(() => {
+              explode(cx + (Math.random() - 0.5) * 40, cy + (Math.random() - 0.5) * 40, idx === 3);
+            }, delay);
+          });
+          const ora = document.createElement("div");
+          ora.className = "combo-txt";
+          ora.style.color = "#e056fd";
+          ora.style.textShadow = "0 0 14px #00f2fe, 0 3px 0 #4a148c";
+          ora.textContent = "👊 ORA ORA ORA ORA!! 👊";
+          ora.style.left = cx + "px"; ora.style.top = cy + "px";
+          document.body.appendChild(ora);
+          setTimeout(() => ora.remove(), 1200);
+        }
+      }, 235);
+    }
+  };
+
+  // Render Jotaro with his glowing Star Platinum Stand spirit floating beside him
+  const prevRender = render;
+  render = function() {
+    prevRender.apply(this, arguments);
+    const sqs = document.querySelectorAll(".sq");
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (bd[r][c] === "wJ") {
+          const sq = sqs[r * 8 + c];
+          const pc = sq?.querySelector(".pc");
+          if (pc) {
+            pc.innerHTML = `<span class="jotaro-unit">🧢<span class="stand-spirit">🔮</span></span>`;
+          }
+        }
+      }
+    }
+  };
+
+  // Secret Test Hotkey: Press "J" to awaken a random White Pawn into Jotaro immediately!
+  document.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "j" && !go) {
+      for (let r = 7; r >= 0; r--) {
+        for (let c = 0; c < 8; c++) {
+          if (bd[r][c] === "wP") {
+            triggerJotaroAwakening(r, c);
+            return;
+          }
+        }
+      }
+    }
+  });
+})();
+</script>
+<style>
+  #timestop-btn {
+    display: none;
+    background: linear-gradient(135deg, #8e44ad, #341f97);
+    color: #fff;
+    border: 2px solid #e056fd;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(224, 86, 253, 0.7);
+    animation: tsPulse 1.4s infinite alternate;
+    transition: transform 0.15s;
+  }
+  #timestop-btn:hover:not(:disabled) {
+    transform: scale(1.03);
+    box-shadow: 0 0 28px #00f2fe;
+  }
+  #timestop-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    animation: none;
+    box-shadow: none;
+  }
+  @keyframes tsPulse {
+    from { box-shadow: 0 0 12px #be2edd; }
+    to { box-shadow: 0 0 26px #00f2fe; }
+  }
+
+  /* Frozen Time Board Tint & Shockwave */
+  body.time-frozen #board {
+    filter: hue-rotate(210deg) saturate(1.4) contrast(1.15);
+    box-shadow: 0 0 40px #00f2fe, 0 0 80px #8e44ad;
+    transition: filter 0.3s;
+  }
+  .ts-wave {
+    position: fixed; left: 50%; top: 50%; width: 20px; height: 20px;
+    border-radius: 50%; border: 8px solid #00f2fe;
+    background: radial-gradient(circle, rgba(224,86,253,0.4), transparent);
+    transform: translate(-50%, -50%) scale(1);
+    pointer-events: none; z-index: 10015;
+    animation: tsExpand 0.85s cubic-bezier(.16,1,.3,1) forwards;
+  }
+  @keyframes tsExpand {
+    0% { transform: translate(-50%, -50%) scale(1); opacity: 1; filter: invert(1); }
+    100% { transform: translate(-50%, -50%) scale(110); opacity: 0; }
+  }
+</style>
+
+<script>
+(function() {
+  let frozenTurnsLeft = 0;
+  let tsCooldown = 0;
+
+  // Create and inject the Time Stop button right below the New Game button
+  const btn = document.createElement("button");
+  btn.id = "timestop-btn";
+  btn.textContent = "⏸️ STAR PLATINUM: THE WORLD";
+  const actionBtn = document.getElementById("action-btn");
+  if (actionBtn && actionBtn.parentNode) {
+    actionBtn.parentNode.insertBefore(btn, actionBtn.nextSibling);
+  }
+
+  function playTimeStopSFX() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    // Sub-bass time warp
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(220, t);
+    o.frequency.exponentialRampToValueAtTime(24, t + 0.9);
+    g.gain.setValueAtTime(0.55, t);
+    g.gain.exponentialRampToValueAtTime(0.005, t + 0.95);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + 0.95);
+
+    // 3 heavy clock ticks
+    [0.35, 0.65, 0.95].forEach(delay => {
+      const ck = AC.createOscillator(), cg = AC.createGain();
+      ck.type = "square";
+      ck.frequency.setValueAtTime(140, t + delay);
+      ck.frequency.exponentialRampToValueAtTime(55, t + delay + 0.08);
+      cg.gain.setValueAtTime(0.3, t + delay);
+      cg.gain.exponentialRampToValueAtTime(0.005, t + delay + 0.09);
+      ck.connect(cg); cg.connect(AC.destination);
+      ck.start(t + delay); ck.stop(t + delay + 0.09);
+    });
+  }
+
+  function updateTimeStopUI() {
+    const hasJotaro = bd && bd.some(row => row.includes("wJ"));
+    btn.style.display = hasJotaro ? "block" : "none";
+    if (frozenTurnsLeft > 0) {
+      btn.disabled = true;
+      btn.textContent = `❄️ TIME FROZEN (${frozenTurnsLeft} MOVES LEFT)`;
+    } else if (tsCooldown > 0) {
+      btn.disabled = true;
+      btn.textContent = `⏳ RECHARGING (${tsCooldown} TURNS)`;
+    } else {
+      btn.disabled = false;
+      btn.textContent = "⏸️ STAR PLATINUM: THE WORLD";
+    }
+  }
+
+  window.activateTimeStop = function() {
+    const hasJotaro = bd && bd.some(row => row.includes("wJ"));
+    if (!hasJotaro || go || busy || tn !== "w" || frozenTurnsLeft > 0 || tsCooldown > 0) return;
+
+    frozenTurnsLeft = 2; // Grants 2 consecutive moves in frozen time!
+    tsCooldown = 5;
+    document.body.classList.add("time-frozen");
+    playTimeStopSFX();
+
+    // Expanding negative-space shockwave
+    const wave = document.createElement("div");
+    wave.className = "ts-wave";
+    document.body.appendChild(wave);
+    setTimeout(() => wave.remove(), 900);
+
+    // Big JoJo Banner
+    const banner = document.createElement("div");
+    banner.className = "combo-txt";
+    banner.style.fontSize = "34px";
+    banner.style.color = "#00f2fe";
+    banner.style.textShadow = "0 0 18px #e056fd, 0 4px 0 #1e1035";
+    banner.textContent = "⏸️ STAR PLATINUM: ZA WARUDO! (2 MOVES)";
+    banner.style.left = "50%";
+    banner.style.top = "45%";
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 1600);
+
+    const st = document.getElementById("status");
+    if (st) st.innerHTML = `<span style="color:#00f2fe">❄️ TIME STOPPED! (2 Moves Remaining)</span>`;
+    updateTimeStopUI();
+  };
+
+  btn.onclick = window.activateTimeStop;
+
+  // Wrap mv() so White keeps the turn while Time Stop is active
+  const prevMvTS = mv;
+  mv = function(f, t) {
+    const wasFrozen = frozenTurnsLeft > 0 && tn === "w";
+    prevMvTS.apply(this, arguments);
+
+    if (wasFrozen) {
+      setTimeout(() => {
+        if (go) {
+          frozenTurnsLeft = 0;
+          document.body.classList.remove("time-frozen");
+          updateTimeStopUI();
+          return;
+        }
+        frozenTurnsLeft--;
+        if (frozenTurnsLeft > 0) {
+          // Force turn back to White and cancel Black bot!
+          tn = "w";
+          document.getElementById("clk-w")?.classList.add("active");
+          document.getElementById("clk-b")?.classList.remove("active");
+          const st = document.getElementById("status");
+          if (st) st.innerHTML = `<span style="color:#00f2fe">❄️ TIME STOPPED! (1 Move Remaining)</span>`;
+          render();
+        } else {
+          // Time resumes — Black finally moves!
+          document.body.classList.remove("time-frozen");
+          const st = document.getElementById("status");
+          if (st) st.innerHTML = `<span style="color:#e056fd">▶️ TIME HAS BEGUN TO MOVE AGAIN...</span>`;
+        }
+        updateTimeStopUI();
+      }, 230);
+    } else if (tn === "b") {
+      // Tick down cooldown after White's normal turn
+      if (tsCooldown > 0) tsCooldown--;
+      updateTimeStopUI();
+    }
+  };
+
+  // Prevent bot from moving while time is frozen
+  const prevBotTS = bot;
+  bot = function() {
+    if (frozenTurnsLeft > 0) return;
+    prevBotTS.apply(this, arguments);
+  };
+
+  const prevRenderTS = render;
+  render = function() {
+    prevRenderTS.apply(this, arguments);
+    updateTimeStopUI();
+  };
+
+  const prevResetTS = resetGame;
+  resetGame = function() {
+    frozenTurnsLeft = 0;
+    tsCooldown = 0;
+    document.body.classList.remove("time-frozen");
+    prevResetTS.apply(this, arguments);
+    updateTimeStopUI();
+  };
+
+  // Shortcut key "T" to trigger Time Stop
+  document.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "t") window.activateTimeStop();
+  });
+})();
+</script>
+<script>
+(function() {
+  let frenchVoice = null;
+
+  function loadFrenchVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    // Prioritize native French voices (fr-FR, fr-CA, etc.) so English words are spoken with a thick French accent
+    frenchVoice = voices.find(v => v.lang.toLowerCase().startsWith("fr")) || voices[0] || null;
+  }
+
+  if ("speechSynthesis" in window) {
+    loadFrenchVoice();
+    window.speechSynthesis.onvoiceschanged = loadFrenchVoice;
+  }
+
+  window.speakFrenchBrilliant = function(isRook) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel(); // Stop any overlapping speech
+
+    const line = isRook
+      ? "Bree-yahnt! Oh la la, and he sacrifices... ZE ROOOOOOK!"
+      : "Bree-yahnt! Oh la la, magnifique! Levy Rozman style!";
+
+    const utter = new SpeechSynthesisUtterance(line);
+    if (!frenchVoice) loadFrenchVoice();
+    if (frenchVoice) {
+      utter.voice = frenchVoice;
+      utter.lang = frenchVoice.lang || "fr-FR";
+    } else {
+      utter.lang = "fr-FR";
+    }
+    utter.rate = 1.05;
+    utter.pitch = 1.15;
+    utter.volume = 1.0;
+
+    window.speechSynthesis.speak(utter);
+  };
+
+  // Watch for the Levy Rozman Brilliant Cutscene appearing on screen and trigger the French voice!
+  const observer = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.id === "levy-cutscene") {
+          const isRook = node.textContent.includes("ROOOOOOOOK");
+          window.speakFrenchBrilliant(isRook);
+        }
+      }
+    }
+  });
+  observer.observe(document.body, { childList: true });
+
+  // Shortcut key "B" to test the French Brilliant voice & cutscene anytime!
+  document.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "b" && !go) {
+      const cut = document.createElement("div");
+      cut.id = "levy-cutscene";
+      cut.innerHTML = `
+        <div class="levy-title">!! BRILLIANT !!</div>
+        <div class="levy-sub">LEVY ROZMAN STYLE!!!!</div>
+        <div class="levy-quote">🗣️ "OH LA LA!! HE FOUND ZE BRILLIANT MOVE!!"</div>
+      `;
+      document.body.appendChild(cut);
+      setTimeout(() => cut.remove(), 2650);
+    }
+  });
+})();
+</script>
+<script>
+(function() {
+  let frenchVoice = null;
+
+  function loadFrenchVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    // Pick a native French voice (fr-FR) to read English text with a heavy French accent
+    frenchVoice = voices.find(v => v.lang.toLowerCase() === "fr-fr")
+               || voices.find(v => v.lang.toLowerCase().startsWith("fr"))
+               || null;
+  }
+
+  if ("speechSynthesis" in window) {
+    loadFrenchVoice();
+    window.speechSynthesis.onvoiceschanged = loadFrenchVoice;
+  }
+
+  function playStadiumHornBoost() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    // Loud brass/stadium hype boost behind the yell
+    [220, 277.18, 329.63, 440].forEach(freq => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.28, t);
+      g.gain.exponentialRampToValueAtTime(0.005, t + 0.75);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t); o.stop(t + 0.75);
+    });
+  }
+
+  window.speakFrenchBrilliant = function(isRook) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    playStadiumHornBoost();
+
+    // Real English words spoken by a fr-FR voice engine = heavy French accent yelling English!
+    const line = isRook
+      ? "BRILLIANT!! OH MY GOD!! AND HE SACRIFICES... THE ROOK!!"
+      : "BRILLIANT!! OH MY GOD!! LEVY ROZMAN STYLE!!";
+
+    const utter = new SpeechSynthesisUtterance(line);
+    if (!frenchVoice) loadFrenchVoice();
+    if (frenchVoice) {
+      utter.voice = frenchVoice;
+      utter.lang = "fr-FR";
+    } else {
+      utter.lang = "fr-FR";
+    }
+    utter.volume = 1.0;  // Max browser speech volume
+    utter.pitch = 1.38;  // Higher excited yelling pitch
+    utter.rate = 1.15;   // Energetic announcer speed
+
+    window.speechSynthesis.speak(utter);
+
+    // Double-shout "BRILLIANT!" right after for extra hype & loudness
+    const echo = new SpeechSynthesisUtterance("BRILLIANT!!");
+    if (frenchVoice) echo.voice = frenchVoice;
+    echo.lang = "fr-FR";
+    echo.volume = 1.0;
+    echo.pitch = 1.45;
+    echo.rate = 1.1;
+    window.speechSynthesis.speak(echo);
+  };
+
+  // Trigger automatically whenever the Levy Rozman Brilliant Cutscene appears
+  if (!window._frenchObserverAttached) {
+    window._frenchObserverAttached = true;
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (node.id === "levy-cutscene") {
+            const isRook = node.textContent.includes("ROOOOOOOOK");
+            window.speakFrenchBrilliant(isRook);
+          }
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true });
+  }
+})();
+</script>
+<script>
+(function() {
+  let jpVoice = null;
+
+  function loadJapaneseVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    // Prioritize native Japanese voices (ja-JP)
+    jpVoice = voices.find(v => v.lang.toLowerCase() === "ja-jp")
+           || voices.find(v => v.lang.toLowerCase().startsWith("ja"))
+           || null;
+  }
+
+  if ("speechSynthesis" in window) {
+    loadJapaneseVoice();
+    window.speechSynthesis.onvoiceschanged = loadJapaneseVoice;
+  }
+
+  window.speakJoJoJapanese = function(text, pitch = 0.85, rate = 1.05) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+
+    const utter = new SpeechSynthesisUtterance(text);
+    if (!jpVoice) loadJapaneseVoice();
+    if (jpVoice) {
+      utter.voice = jpVoice;
+      utter.lang = "ja-JP";
+    } else {
+      utter.lang = "ja-JP";
+    }
+    utter.volume = 1.0; // Max loudness
+    utter.pitch = pitch; // Deep Jotaro voice (0.75 - 0.85) or yelling (1.15)
+    utter.rate = rate;
+
+    window.speechSynthesis.speak(utter);
+  };
+
+  // 1. Watch for JoJo Cutscene ("YARE YARE DAZE") and ORA ORA popups
+  const jojoObserver = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.id === "jojo-cutscene") {
+          window.speakJoJoJapanese("やれやれだぜ…… スタープラチナ！", 0.72, 0.92);
+        } else if (node.classList && node.classList.contains("combo-txt")) {
+          if (node.textContent.includes("ORA ORA")) {
+            window.speakJoJoJapanese("オラオラオラオラオラオラーッ！！", 1.15, 1.35);
+          } else if (node.textContent.includes("ZA WARUDO")) {
+            window.speakJoJoJapanese("スタープラチナ・ザ・ワールド！！ 時よ止まれ！！", 0.8, 1.1);
+          }
+        }
+      }
+    }
+  });
+  jojoObserver.observe(document.body, { childList: true });
+})();
+</script>
+<style>
+  /* Manga Impact Speed Lines & Screen Flash */
+  #manga-impact {
+    position: fixed; inset: 0; z-index: 10020; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.9) 0deg 2deg, transparent 2deg 8deg);
+    mix-blend-mode: overlay;
+    animation: impactFlash 0.55s ease-out forwards;
+  }
+  @keyframes impactFlash {
+    0% { opacity: 1; transform: scale(1.4) rotate(0deg); }
+    100% { opacity: 0; transform: scale(1) rotate(12deg); }
+  }
+
+  /* Custom Anime Jotaro + Star Platinum Aura */
+  .jotaro-boss {
+    position: relative; width: 52px; height: 52px;
+    display: flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 0 8px #be2edd) drop-shadow(0 0 16px #00f2fe);
+    animation: bossFloat 1s ease-in-out infinite alternate;
+  }
+  .stand-aura {
+    position: absolute; inset: -6px; border-radius: 50%;
+    border: 2px dashed #e056fd;
+    box-shadow: inset 0 0 14px #be2edd, 0 0 18px #00f2fe;
+    animation: auraSpin 2.5s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes bossFloat { from { transform: translateY(0) scale(1); } to { transform: translateY(-4px) scale(1.06); } }
+  @keyframes auraSpin { to { transform: rotate(360deg); } }
+</style>
+
+<script>
+(function() {
+  // Custom SVG Artwork for Jotaro Kujo (Hat, Gold Chain, Coat) + Star Platinum Spirit
+  const JOTARO_SVG = `
+    <div class="jotaro-boss">
+      <div class="stand-aura"></div>
+      <svg viewBox="0 0 64 64" width="48" height="48">
+        <!-- Star Platinum Spirit Behind -->
+        <circle cx="46" cy="20" r="13" fill="rgba(190,46,221,0.55)" stroke="#00f2fe" stroke-width="2"/>
+        <path d="M40 16 L44 12 L48 16 L52 12 L52 24 L40 24 Z" fill="#e056fd"/>
+        <!-- Jotaro Black Trench Coat -->
+        <path d="M14 60 L18 32 L42 32 L46 60 Z" fill="#18181b" stroke="#00f2fe" stroke-width="1.5"/>
+        <!-- Gold Chain -->
+        <path d="M26 34 Q32 42 36 33" fill="none" stroke="#feca57" stroke-width="3" stroke-linecap="round"/>
+        <!-- Face -->
+        <circle cx="29" cy="22" r="9" fill="#f5cba7"/>
+        <!-- Iconic Jotaro Hat & Gold Pins -->
+        <path d="M17 17 L43 15 L40 8 L20 9 Z" fill="#111"/>
+        <path d="M15 17 L45 16 L42 20 L17 20 Z" fill="#09090b"/>
+        <circle cx="26" cy="14" r="2" fill="#feca57"/>
+        <rect x="30" y="12" width="4" height="3" fill="#feca57"/>
+      </svg>
+    </div>
+  `;
+
+  function triggerMangaImpact() {
+    const fx = document.createElement("div");
+    fx.id = "manga-impact";
+    document.body.appendChild(fx);
+    setTimeout(() => fx.remove(), 560);
+
+    document.body.classList.add("shake");
+    setTimeout(() => document.body.classList.remove("shake"), 320);
+  }
+
+  // Synthesized Anime Roar / Screaming Formant + Sub-Bass Drop
+  function playAnimeRoar(mode = "yell") {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+
+    // 1. Chest-rattling Anime Sub-Bass Impact
+    const sub = AC.createOscillator(), subG = AC.createGain();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(150, t);
+    sub.frequency.exponentialRampToValueAtTime(28, t + 0.85);
+    subG.gain.setValueAtTime(0.75, t);
+    subG.gain.exponentialRampToValueAtTime(0.005, t + 0.9);
+    sub.connect(subG); subG.connect(AC.destination);
+    sub.start(t); sub.stop(t + 0.9);
+
+    // 2. Vocal Formant Screamer ("RAAAAAH!") using Sawtooth + Bandpass Filter
+    const scream = AC.createOscillator();
+    const filter = AC.createBiquadFilter();
+    const screamG = AC.createGain();
+
+    scream.type = "sawtooth";
+    if (mode === "ora") {
+      // Rapid-fire screaming bursts for ORA ORA!
+      [0, 0.14, 0.28, 0.42, 0.56].forEach(offset => {
+        scream.frequency.setValueAtTime(190, t + offset);
+        scream.frequency.linearRampToValueAtTime(290, t + offset + 0.1);
+        screamG.gain.setValueAtTime(0.45, t + offset);
+        screamG.gain.exponentialRampToValueAtTime(0.02, t + offset + 0.13);
+      });
+    } else {
+      // Long roaring anime shout ("ORAAAAA / ZA WARUDOOO!")
+      scream.frequency.setValueAtTime(165, t);
+      scream.frequency.linearRampToValueAtTime(275, t + 0.25);
+      scream.frequency.linearRampToValueAtTime(240, t + 0.85);
+      screamG.gain.setValueAtTime(0.5, t);
+      screamG.gain.exponentialRampToValueAtTime(0.005, t + 0.95);
+    }
+
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(850, t); // Human vocal throat resonance
+    filter.Q.value = 3.5;
+
+    scream.connect(filter);
+    filter.connect(screamG);
+    screamG.connect(AC.destination);
+    scream.start(t);
+    scream.stop(t + 0.95);
+  }
+
+  // Upgrade Japanese Voice to shout over the Anime Roar
+  window.speakJoJoJapanese = function(text, pitch = 1.25, rate = 1.25, roarType = "yell") {
+    triggerMangaImpact();
+    playAnimeRoar(roarType);
+
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+
+    const voices = window.speechSynthesis.getVoices();
+    const jpVoice = voices.find(v => v.lang.toLowerCase().startsWith("ja")) || null;
+
+    const utter = new SpeechSynthesisUtterance(text);
+    if (jpVoice) { utter.voice = jpVoice; utter.lang = "ja-JP"; }
+    else { utter.lang = "ja-JP"; }
+
+    utter.volume = 1.0;
+    utter.pitch = pitch;
+    utter.rate = rate;
+    window.speechSynthesis.speak(utter);
+  };
+
+  // Replace the cap emoji with the custom Jotaro + Star Platinum SVG sprite on every render
+  const superRender = render;
+  render = function() {
+    superRender.apply(this, arguments);
+    const sqs = document.querySelectorAll(".sq");
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (bd[r][c] === "wJ") {
+          const pc = sqs[r * 8 + c]?.querySelector(".pc");
+          if (pc) pc.innerHTML = JOTARO_SVG;
+        }
+      }
+    }
+  };
+
+  // Hook into Jotaro's ORA ORA attacks to trigger the screaming barrage
+  const overdriveObserver = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.id === "jojo-cutscene") {
+          window.speakJoJoJapanese("やれやれだぜ！！ スタープラチナ！！", 0.85, 1.05, "yell");
+        } else if (node.classList && node.classList.contains("combo-txt")) {
+          if (node.textContent.includes("ORA ORA")) {
+            window.speakJoJoJapanese("オラオラオラオラオラオラーッ！！", 1.4, 1.45, "ora");
+          } else if (node.textContent.includes("ZA WARUDO")) {
+            window.speakJoJoJapanese("スタープラチナ・ザ・ワールド！！ 時よ止まれーっ！！", 1.2, 1.2, "yell");
+          }
+        }
+      }
+    }
+  });
+  overdriveObserver.observe(document.body, { childList: true });
+})();
+</script>
+<style>
+  #levy-impact-frame {
+    position: fixed; inset: 0; z-index: 10025; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, #fff 0deg 3deg, #000 3deg 7deg);
+    mix-blend-mode: hard-light;
+    animation: levyImpact 0.35s steps(2, end) forwards;
+  }
+  @keyframes levyImpact {
+    0% { opacity: 1; transform: scale(1.2); filter: contrast(300%) invert(1); }
+    50% { opacity: 1; transform: scale(1.05); filter: contrast(300%) invert(0); }
+    100% { opacity: 0; transform: scale(1); }
+  }
+
+  #levy-break-container {
+    position: fixed; inset: 0; z-index: 10030; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.85) 100%);
+    animation: breakFade 2.5s ease-in-out forwards;
+  }
+  @keyframes breakFade { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+
+  .wall-cracks {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 25px #00f2fe);
+    animation: crackZoom 0.3s cubic-bezier(.17,.89,.32,1.49);
+  }
+  @keyframes crackZoom {
+    0% { transform: scale(0.2); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .levy-burst {
+    position: relative; z-index: 2; width: 300px; height: 300px;
+    display: flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 15px 25px #000) drop-shadow(0 0 25px #ff4757);
+    animation: levyCrashThrough 0.45s cubic-bezier(.17,.89,.32,1.49) forwards;
+  }
+  .levy-burst img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  @keyframes levyCrashThrough {
+    0% { transform: scale(0.05) rotate(-25deg); opacity: 0; }
+    65% { transform: scale(1.18) rotate(5deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+  }
+
+  .levy-banner-txt {
+    position: relative; z-index: 3; margin-top: -15px;
+    font-size: 42px; font-weight: 900; font-style: italic; text-transform: uppercase;
+    color: #fff; text-align: center; padding: 8px 26px; border-radius: 12px;
+    background: #111; border: 4px solid #ff4757;
+    box-shadow: 0 10px 30px #000, 0 0 25px #ff4757;
+    animation: bannerSlam 0.4s 0.1s cubic-bezier(.17,.89,.32,1.49) both;
+  }
+  @keyframes bannerSlam {
+    0% { transform: translateY(50px) scale(0.4); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  .debris {
+    position: fixed; z-index: 10032; pointer-events: none;
+    background: #2f3542; border: 2px solid #dfe4ea;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.8);
+    transition: all 0.75s cubic-bezier(.16,1,.3,1);
+  }
+</style>
+<script>
+(function() {
+  let customLevyDataURL = null;
+
+  const LEVY_SVG_CUTOUT = `
+    <svg viewBox="0 0 220 240" width="260" height="280">
+      <path d="M55 85 Q45 30 95 20 Q145 12 165 55 Q180 80 165 110 L55 110 Z" fill="#2c1e16"/>
+      <circle cx="70" cy="40" r="18" fill="#2c1e16"/><circle cx="105" cy="25" r="22" fill="#2c1e16"/>
+      <circle cx="140" cy="35" r="20" fill="#2c1e16"/><circle cx="160" cy="65" r="16" fill="#2c1e16"/>
+      <path d="M65 75 Q65 185 112 195 Q160 185 160 75 Z" fill="#f1c27d"/>
+      <path d="M66 130 Q68 192 112 198 Q158 192 159 130 Q145 155 112 155 Q80 155 66 130 Z" fill="#2c1e16"/>
+      <path d="M88 142 Q112 132 136 142 Q132 150 112 147 Q92 150 88 142 Z" fill="#2c1e16"/>
+      <ellipse cx="112" cy="162" rx="16" ry="11" fill="#6b1d1d"/>
+      <rect x="102" y="153" width="20" height="4" rx="2" fill="#fff"/>
+      <circle cx="92" cy="108" r="8" fill="#fff"/><circle cx="93" cy="108" r="4" fill="#1e272e"/>
+      <circle cx="134" cy="108" r="8" fill="#fff"/><circle cx="133" cy="108" r="4" fill="#1e272e"/>
+      <rect x="74" y="94" width="36" height="26" rx="6" fill="rgba(255,255,255,0.22)" stroke="#dfe6e9" stroke-width="4"/>
+      <rect x="116" y="94" width="36" height="26" rx="6" fill="rgba(255,255,255,0.22)" stroke="#dfe6e9" stroke-width="4"/>
+      <line x1="110" y1="105" x2="116" y2="105" stroke="#dfe6e9" stroke-width="4"/>
+      <path d="M62 125 Q68 158 92 162" fill="none" stroke="#d2dae2" stroke-width="3"/>
+      <circle cx="94" cy="162" r="5" fill="#f5cd79"/>
+    </svg>
+  `;
+
+  // Sidebar button to load your exact Levy PNG cutout
+  const uploadBtn = document.createElement("button");
+  uploadBtn.textContent = "📸 Load Levy Cutout Photo";
+  uploadBtn.style.cssText = "background:#363431;color:#fff;border:1px dashed #81b64c;padding:8px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;";
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.accept = "image/*";
+  fileInput.style.display = "none";
+  fileInput.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      customLevyDataURL = ev.target.result;
+      uploadBtn.textContent = "✅ Levy Photo Loaded!";
+      uploadBtn.style.borderColor = "#1baca6";
+    };
+    reader.readAsDataURL(file);
+  };
+  uploadBtn.onclick = () => fileInput.click();
+  const panel = document.getElementById("panel-body");
+  if (panel) { panel.appendChild(uploadBtn); panel.appendChild(fileInput); }
+
+  function speakLevyVoiceLine(text) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const voices = window.speechSynthesis.getVoices();
+    const enVoice = voices.find(v => v.lang.toLowerCase().includes("en-us")) || voices[0] || null;
+    const utter = new SpeechSynthesisUtterance(text);
+    if (enVoice) utter.voice = enVoice;
+    utter.volume = 1.0;
+    utter.pitch = 1.32;
+    utter.rate = 1.18;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function playMegaWallExplosion() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+
+    const sub = AC.createOscillator(), subG = AC.createGain();
+    sub.type = "sawtooth";
+    sub.frequency.setValueAtTime(160, t);
+    sub.frequency.exponentialRampToValueAtTime(20, t + 1.1);
+    subG.gain.setValueAtTime(0.95, t);
+    subG.gain.exponentialRampToValueAtTime(0.005, t + 1.15);
+    sub.connect(subG); subG.connect(AC.destination);
+    sub.start(t); sub.stop(t + 1.15);
+
+    const bufferSize = AC.sampleRate * 0.9;
+    const noiseBuffer = AC.createBuffer(1, bufferSize, AC.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+    const noise = AC.createBufferSource();
+    noise.buffer = noiseBuffer;
+    const filter = AC.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(2400, t);
+    filter.frequency.exponentialRampToValueAtTime(180, t + 0.85);
+
+    const noiseG = AC.createGain();
+    noiseG.gain.setValueAtTime(0.95, t);
+    noiseG.gain.exponentialRampToValueAtTime(0.005, t + 0.9);
+
+    noise.connect(filter); filter.connect(noiseG); noiseG.connect(AC.destination);
+    noise.start(t); noise.stop(t + 0.9);
+  }
+
+  window.triggerLevyWallBreak = function(headline, voiceLine, borderColor) {
+    playMegaWallExplosion();
+    speakLevyVoiceLine(voiceLine);
+
+    const impact = document.createElement("div");
+    impact.id = "levy-impact-frame";
+    document.body.appendChild(impact);
+    setTimeout(() => impact.remove(), 380);
+
+    document.body.classList.remove("shake");
+    void document.body.offsetWidth;
+    document.body.classList.add("shake");
+
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    for (let i = 0; i < 26; i++) {
+      const chunk = document.createElement("div");
+      chunk.className = "debris";
+      chunk.style.width = (14 + Math.random() * 28) + "px";
+      chunk.style.height = (10 + Math.random() * 24) + "px";
+      chunk.style.left = cx + "px"; chunk.style.top = cy + "px";
+      chunk.style.clipPath = "polygon(15% 0%, 100% 20%, 85% 100%, 0% 75%)";
+      document.body.appendChild(chunk);
+
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 160 + Math.random() * 420;
+      const rot = (Math.random() - 0.5) * 720;
+      requestAnimationFrame(() => {
+        chunk.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px) rotate(${rot}deg) scale(0.3)`;
+        chunk.style.opacity = "0";
+      });
+      setTimeout(() => chunk.remove(), 780);
+    }
+
+    const old = document.getElementById("levy-break-container");
+    if (old) old.remove();
+
+    const wrap = document.createElement("div");
+    wrap.id = "levy-break-container";
+    const visual = customLevyDataURL
+      ? `<img src="${customLevyDataURL}" alt="Levy Rozman">`
+      : LEVY_SVG_CUTOUT;
+
+    wrap.innerHTML = `
+      <svg class="wall-cracks" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+        <g stroke="#ffffff" stroke-width="5" fill="none">
+          <polyline points="500,500 380,310 210,180 40,40"/>
+          <polyline points="500,500 640,290 810,150 960,20"/>
+          <polyline points="500,500 720,480 890,530 1000,510"/>
+          <polyline points="500,500 660,710 820,860 980,990"/>
+          <polyline points="500,500 340,700 190,850 20,980"/>
+          <polyline points="500,500 260,510 110,460 0,490"/>
+          <polygon points="410,360 590,350 650,510 570,660 400,640 350,490" stroke-width="4"/>
+        </g>
+      </svg>
+      <div class="levy-burst">${visual}</div>
+      <div class="levy-banner-txt" style="border-color:${borderColor}; box-shadow:0 10px 30px #000, 0 0 30px ${borderColor};">${headline}</div>
+    `;
+    document.body.appendChild(wrap);
+    setTimeout(() => wrap.remove(), 2500);
+  };
+
+  const levyHookMv = mv;
+  mv = function(f, t) {
+    const r1 = f[0], c1 = f[1], r2 = t[0], c2 = t[1];
+    const piece = bd[r1][c1];
+    const captured = bd[r2][c2];
+    const isHuman = piece && piece[0] === "w";
+
+    const sim = bd.map(row => [...row]);
+    sim[r2][c2] = piece;
+    sim[r1][c1] = null;
+    const enemyColor = isHuman ? "b" : "w";
+    const givesCheck = chk(sim, enemyColor);
+
+    let attacked = false;
+    for (let rr = 0; rr < 8; rr++) {
+      for (let cc = 0; cc < 8; cc++) {
+        const sqPiece = sim[rr][cc];
+        if (sqPiece && sqPiece[0] === enemyColor) {
+          if (pMv(sim, rr, cc).some(pos => pos[0] === r2 && pos[1] === c2)) {
+            attacked = true;
+          }
+        }
+      }
+    }
+
+    levyHookMv.apply(this, arguments);
+
+    setTimeout(() => {
+      if (go === 1 && chk(bd, tn)) {
+        triggerLevyWallBreak(
+          "💀 CHECKMATE!! ABSOLUTE CINEMA!! 💀",
+          "CHECKMATE!! OH MY GOD!! ABSOLUTE CINEMA!!",
+          "#ff007f"
+        );
+        return;
+      }
+      if (!isHuman || mode === "puzzles") return;
+
+      if (piece === "wR" && attacked) {
+        triggerLevyWallBreak(
+          "!! AND HE SACRIFICES... THE ROOOOOOK!! !!",
+          "AND HE SACRIFICES... THE ROOOOOOOOK!!",
+          "#1baca6"
+        );
+      } else if ((piece === "wQ" || piece === "wR" || piece === "wB" || piece === "wN") && attacked && !captured && !givesCheck) {
+        triggerLevyWallBreak(
+          "?? WHAT ARE YOU DOING?! BLUNDER!! ??",
+          "WHAT ARE YOU DOING?! YOU JUST BLUNDERED YOUR PIECE!!",
+          "#ca3431"
+        );
+      } else if (givesCheck) {
+        triggerLevyWallBreak(
+          "⚡ CHECK!! HE'S COOKING!! ⚡",
+          "CHECK!! HOLD ON, HE IS COOKING!!",
+          "#feca57"
+        );
+      }
+    }, 245);
+  };
+})();
+</script>
+<style>
+  #casino-box {
+    background: #1a1917; border: 2px solid #feca57; border-radius: 8px;
+    padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    box-shadow: 0 0 15px rgba(254, 202, 87, 0.25);
+  }
+  .casino-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 900; font-size: 13px; color: #feca57;
+  }
+  .bet-row { display: flex; gap: 5px; }
+  .bet-btn {
+    flex: 1; background: #2f2d2a; color: #fff; border: 1px solid #555;
+    padding: 6px 4px; border-radius: 5px; font-size: 11px; font-weight: 800;
+    cursor: pointer; transition: 0.15s;
+  }
+  .bet-btn:hover:not(:disabled) { background: #feca57; color: #111; border-color: #feca57; }
+  .bet-btn.active-bet { background: #1baca6; color: #fff; border-color: #00f2fe; }
+  .bet-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  #slot-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #111; padding: 6px 8px; border-radius: 6px; border: 1px solid #444;
+  }
+  #slot-reels { font-size: 20px; letter-spacing: 4px; }
+  .coin-pop {
+    position: fixed; z-index: 10040; pointer-events: none;
+    font-size: 24px; font-weight: 900; color: #feca57;
+    text-shadow: 0 2px 8px #000, 0 0 14px #ff9f43;
+    animation: coinFloat 1.2s ease-out forwards;
+  }
+  @keyframes coinFloat {
+    0% { transform: translateY(0) scale(0.6); opacity: 0; }
+    20% { opacity: 1; transform: translateY(-15px) scale(1.15); }
+    100% { transform: translateY(-75px) scale(1); opacity: 0; }
+  }
+</style>
+
+<script>
+(function() {
+  let coins = parseInt(localStorage.getItem("chess_coins") || "1000", 10);
+  let activeMatchBet = 0;
+  let nextCapBet = 0;
+
+  function saveCoins() {
+    if (coins < 0) coins = 0;
+    localStorage.setItem("chess_coins", coins);
+    const el = document.getElementById("coin-bal");
+    if (el) el.textContent = coins.toLocaleString();
+  }
+
+  function showCoinPopup(text, color = "#feca57") {
+    const p = document.createElement("div");
+    p.className = "coin-pop";
+    p.style.color = color;
+    p.textContent = text;
+    p.style.left = "50%";
+    p.style.top = "45%";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1250);
+  }
+
+  function playCoinChime() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    [987.77, 1318.5].forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.22, t + i * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.005, t + i * 0.08 + 0.25);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.25);
+    });
+  }
+
+  // Inject Casino UI into Right Sidebar
+  const panel = document.getElementById("panel-body");
+  if (panel) {
+    const box = document.createElement("div");
+    box.id = "casino-box";
+    box.innerHTML = `
+      <div class="casino-header">
+        <span>🎰 CHESS CASINO (FREE COINS)</span>
+        <span>🪙 <span id="coin-bal">${coins.toLocaleString()}</span></span>
+      </div>
+      <div class="bet-row">
+        <button class="bet-btn" id="bet-win" onclick="placeMatchBet(100)">Bet 100: Win (2x)</button>
+        <button class="bet-btn" id="bet-cap" onclick="placeCapBet(50)">Bet 50: Next Capture (2.5x)</button>
+      </div>
+      <div id="slot-bar">
+        <span id="slot-reels">♛ ♞ ♜</span>
+        <button class="bet-btn" style="flex:none;padding:6px 10px;" onclick="spinChessSlots()">🎰 Spin (50)</button>
+        <button class="bet-btn" style="flex:none;padding:6px 8px;" onclick="refillCoins()" title="Free Refill">+500</button>
+      </div>
+    `;
+    const hist = document.getElementById("history");
+    panel.insertBefore(box, hist);
+  }
+
+  window.refillCoins = function() {
+    if (coins >= 500) { showCoinPopup("You already have 500+ coins!", "#ccc"); return; }
+    coins = 1000;
+    saveCoins();
+    playCoinChime();
+    showCoinPopup("🪙 +1,000 Free Refill!");
+  };
+
+  window.placeMatchBet = function(amt) {
+    if (go) { showCoinPopup("Start a New Game first!", "#ff6b6b"); return; }
+    if (activeMatchBet > 0) { showCoinPopup("Match bet already locked in!", "#feca57"); return; }
+    if (coins < amt) { showCoinPopup("Not enough coins! Click +500", "#ff6b6b"); return; }
+    coins -= amt;
+    activeMatchBet = amt;
+    saveCoins();
+    const b = document.getElementById("bet-win");
+    if (b) { b.classList.add("active-bet"); b.textContent = `Locked: ${amt} (Win ${amt*2})`; }
+    showCoinPopup(`🎲 Bet ${amt} Coins on Win!`);
+  };
+
+  window.placeCapBet = function(amt) {
+    if (go || tn !== "w") return;
+    if (nextCapBet > 0) return;
+    if (coins < amt) { showCoinPopup("Not enough coins! Click +500", "#ff6b6b"); return; }
+    coins -= amt;
+    nextCapBet = amt;
+    saveCoins();
+    const b = document.getElementById("bet-cap");
+    if (b) { b.classList.add("active-bet"); b.textContent = `Active: ${amt} Next Move!`; }
+    showCoinPopup(`⚔️ Bet ${amt} on Next Capture!`);
+  };
+
+  window.spinChessSlots = function() {
+    if (coins < 50) { showCoinPopup("Need 50 coins! Click +500", "#ff6b6b"); return; }
+    coins -= 50;
+    saveCoins();
+    const symbols = ["♟️", "♞", "♝", "♜", "♛", "👑"];
+    const reels = document.getElementById("slot-reels");
+    let ticks = 0;
+    const iv = setInterval(() => {
+      const r1 = symbols[Math.random() * symbols.length | 0];
+      const r2 = symbols[Math.random() * symbols.length | 0];
+      const r3 = symbols[Math.random() * symbols.length | 0];
+      reels.textContent = `${r1} ${r2} ${r3}`;
+      ticks++;
+      if (ticks >= 10) {
+        clearInterval(iv);
+        if (r1 === r2 && r2 === r3) {
+          const prize = r1 === "👑" ? 1000 : 400;
+          coins += prize;
+          saveCoins();
+          playCoinChime();
+          explode(window.innerWidth / 2, window.innerHeight / 2, true);
+          showCoinPopup(`🎉 JACKPOT!! +${prize} COINS!!`);
+        } else if (r1 === r2 || r2 === r3 || r1 === r3) {
+          coins += 80;
+          saveCoins();
+          playCoinChime();
+          showCoinPopup("✨ Pair Match! +80 Coins!");
+        }
+      }
+    }, 60);
+  };
+
+  // Hook into mv() to resolve Next-Capture bets & Match-Win payouts
+  const casinoMv = mv;
+  mv = function(f, t) {
+    const piece = bd[f[0]][f[1]];
+    const captured = bd[t[0]][t[1]];
+    const isHuman = piece && piece[0] === "w";
+
+    if (isHuman && nextCapBet > 0) {
+      const b = document.getElementById("bet-cap");
+      if (captured) {
+        const winAmt = Math.floor(nextCapBet * 2.5);
+        coins += winAmt;
+        saveCoins();
+        playCoinChime();
+        showCoinPopup(`💰 CAPTURE HIT! +${winAmt} COINS!`);
+      } else {
+        showCoinPopup("💸 Missed capture bet!", "#ff6b6b");
+      }
+      nextCapBet = 0;
+      if (b) { b.classList.remove("active-bet"); b.textContent = "Bet 50: Next Capture (2.5x)"; }
+    }
+
+    casinoMv.apply(this, arguments);
+
+    setTimeout(() => {
+      if (go === 1 && activeMatchBet > 0) {
+        const didWhiteWin = tn === "b" && chk(bd, "b");
+        if (didWhiteWin) {
+          const payout = activeMatchBet * 2;
+          coins += payout;
+          saveCoins();
+          playCoinChime();
+          showCoinPopup(`🏆 MATCH WON! +${payout} COINS!!`);
+        } else {
+          showCoinPopup(`💸 Lost ${activeMatchBet} coin match bet!`, "#ff6b6b");
+        }
+        activeMatchBet = 0;
+        const bw = document.getElementById("bet-win");
+        if (bw) { bw.classList.remove("active-bet"); bw.textContent = "Bet 100: Win (2x)"; }
+      }
+    }, 250);
+  };
+
+  const casinoReset = resetGame;
+  resetGame = function() {
+    activeMatchBet = 0;
+    nextCapBet = 0;
+    const bw = document.getElementById("bet-win");
+    const bc = document.getElementById("bet-cap");
+    if (bw) { bw.classList.remove("active-bet"); bw.textContent = "Bet 100: Win (2x)"; }
+    if (bc) { bc.classList.remove("active-bet"); bc.textContent = "Bet 50: Next Capture (2.5x)"; }
+    casinoReset.apply(this, arguments);
+  };
+})();
+</script>
+<style>
+  #shop-box {
+    background: #1a1917; border: 2px solid #00f2fe; border-radius: 8px;
+    padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    box-shadow: 0 0 15px rgba(0, 242, 254, 0.2);
+  }
+  .shop-title { font-size: 12px; font-weight: 900; color: #00f2fe; letter-spacing: 0.5px; }
+  .skin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .skin-btn {
+    background: #2f2d2a; color: #fff; border: 1px solid #555;
+    padding: 6px; border-radius: 5px; font-size: 11px; font-weight: 800;
+    cursor: pointer; transition: 0.15s; text-align: center;
+  }
+  .skin-btn:hover { border-color: #00f2fe; transform: translateY(-1px); }
+  .skin-btn.equipped { background: #81b64c; border-color: #fff; color: #fff; }
+
+  /* Theme Overrides */
+  body.skin-cyber #board { box-shadow: 0 0 35px #00f2fe, 0 0 70px rgba(0,242,254,0.4); border: 2px solid #00f2fe; }
+  body.skin-cyber .sq.l { background: #1e293b; }
+  body.skin-cyber .sq.d { background: #0f172a; }
+  body.skin-cyber .l .coord-r, body.skin-cyber .l .coord-f { color: #38bdf8; }
+  body.skin-cyber .d .coord-r, body.skin-cyber .d .coord-f { color: #94a3b8; }
+
+  body.skin-lava #board { box-shadow: 0 0 35px #ff4757, 0 0 70px rgba(255,107,129,0.45); border: 2px solid #ff9f43; }
+  body.skin-lava .sq.l { background: #ff9f43; }
+  body.skin-lava .sq.d { background: #2f1515; }
+  body.skin-lava .l .coord-r, body.skin-lava .l .coord-f { color: #2f1515; }
+  body.skin-lava .d .coord-r, body.skin-lava .d .coord-f { color: #ff9f43; }
+
+  body.skin-gold #board { box-shadow: 0 0 40px #feca57, 0 0 80px rgba(254,202,87,0.5); border: 2px solid #fff200; }
+  body.skin-gold .sq.l { background: #ffeaa7; }
+  body.skin-gold .sq.d { background: #b78628; }
+  body.skin-gold .l .coord-r, body.skin-gold .l .coord-f { color: #b78628; }
+  body.skin-gold .d .coord-r, body.skin-gold .d .coord-f { color: #ffeaa7; }
+</style>
+
+<script>
+(function() {
+  const SKINS = [
+    { id: "classic", name: "🌲 Classic", cost: 0 },
+    { id: "cyber",   name: "🧊 Cyber",   cost: 300 },
+    { id: "lava",    name: "🌋 Lava",    cost: 600 },
+    { id: "gold",    name: "👑 24K Gold",cost: 1200 }
+  ];
+
+  let unlocked = JSON.parse(localStorage.getItem("chess_unlocked_skins") || '["classic"]');
+  let equipped = localStorage.getItem("chess_equipped_skin") || "classic";
+
+  function applySkin(id) {
+    document.body.classList.remove("skin-cyber", "skin-lava", "skin-gold");
+    if (id !== "classic") document.body.classList.add("skin-" + id);
+    equipped = id;
+    localStorage.setItem("chess_equipped_skin", id);
+    renderShop();
+  }
+
+  window.buyOrEquipSkin = function(id) {
+    const skin = SKINS.find(s => s.id === id);
+    if (!skin) return;
+
+    if (unlocked.includes(id)) {
+      applySkin(id);
+      return;
+    }
+
+    let currentCoins = parseInt(localStorage.getItem("chess_coins") || "1000", 10);
+    if (currentCoins < skin.cost) {
+      alert(`Not enough coins! You need ${skin.cost} 🪙 (Win matches or spin slots!)`);
+      return;
+    }
+
+    currentCoins -= skin.cost;
+    localStorage.setItem("chess_coins", currentCoins);
+    const balEl = document.getElementById("coin-bal");
+    if (balEl) balEl.textContent = currentCoins.toLocaleString();
+
+    unlocked.push(id);
+    localStorage.setItem("chess_unlocked_skins", JSON.stringify(unlocked));
+    applySkin(id);
+    explode(window.innerWidth / 2, window.innerHeight / 2, true);
+  };
+
+  function renderShop() {
+    const grid = document.getElementById("skin-grid");
+    if (!grid) return;
+    grid.innerHTML = SKINS.map(s => {
+      const owned = unlocked.includes(s.id);
+      const isEq = equipped === s.id;
+      const label = isEq ? `✅ ${s.name}` : (owned ? s.name : `${s.name} (${s.cost}🪙)`);
+      return `<button class="skin-btn ${isEq ? 'equipped' : ''}" onclick="buyOrEquipSkin('${s.id}')">${label}</button>`;
+    }).join("");
+  }
+
+  const panel = document.getElementById("panel-body");
+  const hist = document.getElementById("history");
+  if (panel && hist) {
+    const shop = document.createElement("div");
+    shop.id = "shop-box";
+    shop.innerHTML = `
+      <div class="shop-title">🛍️ BOARD SKIN SHOP</div>
+      <div class="skin-grid" id="skin-grid"></div>
+    `;
+    panel.insertBefore(shop, hist);
+    applySkin(equipped);
+  }
+})();
+</script>
+<style>
+  #jewish-mode-btn {
+    background: linear-gradient(135deg, #0038b8, #0055ff);
+    color: #fff;
+    border: 2px solid #feca57;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 56, 184, 0.45);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  #jewish-mode-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(0, 85, 255, 0.7);
+  }
+  #jewish-mode-btn.active-jmode {
+    background: linear-gradient(135deg, #feca57, #ff9f43);
+    color: #111;
+    border-color: #fff;
+  }
+
+  /* Blue & White Board Theme */
+  body.jewish-theme #board {
+    border: 3px solid #feca57;
+    box-shadow: 0 0 35px rgba(0, 56, 184, 0.8), 0 0 65px rgba(254, 202, 87, 0.4);
+  }
+  body.jewish-theme .sq.l { background: #ffffff; }
+  body.jewish-theme .sq.d { background: #0038b8; }
+  body.jewish-theme .l .coord-r, body.jewish-theme .l .coord-f { color: #0038b8; }
+  body.jewish-theme .d .coord-r, body.jewish-theme .d .coord-f { color: #ffffff; }
+  body.jewish-theme .pc.w {
+    color: #feca57;
+    text-shadow: 0 2px 3px #001f66, 0 0 4px #0038b8;
+  }
+</style>
+
+<script>
+(function() {
+  let jewishMode = false;
+
+  // Create toggle button in the sidebar
+  const jBtn = document.createElement("button");
+  jBtn.id = "jewish-mode-btn";
+  jBtn.textContent = "✡️ Jewish Mode: OFF";
+
+  const panel = document.getElementById("panel-body");
+  const hist = document.getElementById("history");
+  if (panel && hist) {
+    panel.insertBefore(jBtn, hist);
+  }
+
+  function playMazelTovMelody() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    // Festive celebratory Hava Nagila-style synth phrase (E, E, G#, F#, E, G#, B)
+    const notes = [329.63, 329.63, 415.30, 369.99, 329.63, 415.30, 493.88];
+    notes.forEach((freq, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(freq, t + i * 0.14);
+      g.gain.setValueAtTime(0.26, t + i * 0.14);
+      g.gain.exponentialRampToValueAtTime(0.005, t + i * 0.14 + 0.22);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t + i * 0.14); o.stop(t + i * 0.14 + 0.22);
+    });
+  }
+
+  function showFestiveBanner(text) {
+    const b = document.createElement("div");
+    b.className = "combo-txt";
+    b.style.color = "#feca57";
+    b.style.textShadow = "0 0 14px #0038b8, 0 3px 0 #001a57";
+    b.textContent = text;
+    b.style.left = "50%";
+    b.style.top = "42%";
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 1300);
+  }
+
+  jBtn.onclick = function() {
+    jewishMode = !jewishMode;
+    document.body.classList.toggle("jewish-theme", jewishMode);
+    jBtn.classList.toggle("active-jmode", jewishMode);
+    jBtn.textContent = jewishMode ? "✡️ Jewish Mode: ON" : "✡️ Jewish Mode: OFF";
+
+    if (jewishMode) {
+      playMazelTovMelody();
+      showFestiveBanner("✡️ SHALOM & MAZEL TOV! ✡️");
+    }
+    render();
+  };
+
+  // Customize White King & Pawns with Star of David & Menorah/Dreidel flair when active
+  const prevRenderJ = render;
+  render = function() {
+    prevRenderJ.apply(this, arguments);
+    if (!jewishMode) return;
+
+    const sqs = document.querySelectorAll(".sq");
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const p = bd[r][c];
+        const pc = sqs[r * 8 + c]?.querySelector(".pc");
+        if (!pc) continue;
+        if (p === "wK") pc.textContent = "✡️";
+        else if (p === "wQ") pc.textContent = "🕎";
+      }
+    }
+  };
+
+  // Trigger Mazel Tov banner on captures and celebratory music on wins
+  const prevMvJ = mv;
+  mv = function(f, t) {
+    const piece = bd[f[0]][f[1]];
+    const captured = bd[t[0]][t[1]];
+    const isHuman = piece && piece[0] === "w";
+
+    prevMvJ.apply(this, arguments);
+
+    if (jewishMode && isHuman) {
+      setTimeout(() => {
+        if (go === 1 && chk(bd, "b")) {
+          playMazelTovMelody();
+          showFestiveBanner("🎉 MAZEL TOV! L'CHAIM! 🎉");
+        } else if (captured) {
+          showFestiveBanner("✨ MAZEL TOV! ✨");
+        }
+      }, 240);
+    }
+  };
+})();
+</script>
+<script>
+(function() {
+  let havaLoopTimer = null;
+  let havaPlaying = false;
+  let tempoMultiplier = 1.0;
+
+  // Full Hava Nagila melody notes (Frequency in Hz, Duration in beats)
+  const HAVA_NOTES = [
+    // "Ha-va na-gi-la, ha-va na-gi-la"
+    [329.63, 1.5], [329.63, 0.5], [415.30, 0.5], [369.99, 0.5], [329.63, 1.0],
+    [415.30, 1.5], [415.30, 0.5], [493.88, 0.5], [440.00, 0.5], [415.30, 1.0],
+    // "Ha-va na-gi-la ve-nis-me-cha"
+    [440.00, 1.5], [440.00, 0.5], [523.25, 0.5], [493.88, 0.5], [440.00, 0.5], [415.30, 0.5],
+    [369.99, 0.5], [329.63, 0.5], [415.30, 2.0],
+    // "Ha-va ne-ra-ne-na, ha-va ne-ra-ne-na"
+    [415.30, 1.0], [440.00, 0.5], [493.88, 0.5], [493.88, 1.0], [440.00, 0.5], [415.30, 0.5],
+    [440.00, 1.0], [493.88, 0.5], [523.25, 0.5], [523.25, 1.0], [493.88, 0.5], [440.00, 0.5],
+    // "Ha-va ne-ra-ne-na ve-nis-me-cha"
+    [493.88, 0.5], [440.00, 0.5], [415.30, 0.5], [369.99, 0.5], [329.63, 1.0], [329.63, 1.0],
+    // "U-ru, u-ru a-chim!"
+    [415.30, 1.0], [415.30, 1.0], [440.00, 0.5], [415.30, 0.5], [369.99, 0.5], [329.63, 0.5],
+    [369.99, 1.0], [369.99, 1.0], [415.30, 0.5], [369.99, 0.5], [329.63, 0.5], [293.66, 0.5],
+    [329.63, 2.5]
+  ];
+
+  function scheduleHavaLoop() {
+    if (!havaPlaying) return;
+    if (AC.state === "suspended") AC.resume();
+
+    const baseBeat = 0.24 / tempoMultiplier;
+    let timeCursor = AC.currentTime + 0.05;
+
+    HAVA_NOTES.forEach(([freq, beats]) => {
+      const dur = beats * baseBeat;
+
+      // Lead Clarinet/Accordion-style Synth
+      const lead = AC.createOscillator();
+      const leadGain = AC.createGain();
+      lead.type = "triangle";
+      lead.frequency.setValueAtTime(freq, timeCursor);
+
+      leadGain.gain.setValueAtTime(0.001, timeCursor);
+      leadGain.gain.linearRampToValueAtTime(0.18, timeCursor + 0.02);
+      leadGain.gain.exponentialRampToValueAtTime(0.005, timeCursor + dur * 0.92);
+
+      lead.connect(leadGain);
+      leadGain.connect(AC.destination);
+      lead.start(timeCursor);
+      lead.stop(timeCursor + dur);
+
+      // Oom-pah Bass Pulse on long beats
+      if (beats >= 1.0) {
+        const bass = AC.createOscillator();
+        const bassGain = AC.createGain();
+        bass.type = "sine";
+        bass.frequency.setValueAtTime(freq / 4, timeCursor);
+        bassGain.gain.setValueAtTime(0.22, timeCursor);
+        bassGain.gain.exponentialRampToValueAtTime(0.005, timeCursor + dur * 0.8);
+        bass.connect(bassGain);
+        bassGain.connect(AC.destination);
+        bass.start(timeCursor);
+        bass.stop(timeCursor + dur);
+      }
+
+      timeCursor += dur;
+    });
+
+    const totalMs = (timeCursor - AC.currentTime) * 1000;
+    // Speed up slightly each loop just like the traditional dance!
+    tempoMultiplier = Math.min(1.45, tempoMultiplier + 0.08);
+    havaLoopTimer = setTimeout(scheduleHavaLoop, totalMs);
+  }
+
+  function startHavaNagila() {
+    if (havaPlaying) return;
+    havaPlaying = true;
+    tempoMultiplier = 1.0;
+    scheduleHavaLoop();
+  }
+
+  function stopHavaNagila() {
+    havaPlaying = false;
+    clearTimeout(havaLoopTimer);
+  }
+
+  // Hook directly into the existing Jewish Mode button
+  const jBtn = document.getElementById("jewish-mode-btn");
+  if (jBtn) {
+    jBtn.textContent = "🇮🇱 Israeli Mode: OFF";
+    const origClick = jBtn.onclick;
+    jBtn.onclick = function() {
+      if (origClick) origClick.apply(this, arguments);
+      const isActive = document.body.classList.contains("jewish-theme");
+      jBtn.textContent = isActive ? "🇮🇱 Israeli Mode: ON (🎵 Hava Nagila)" : "🇮🇱 Israeli Mode: OFF";
+      if (isActive) startHavaNagila();
+      else stopHavaNagila();
+    };
+  }
+})();
+</script>
+<style>
+  /* Falling Festive Rain (Dreidels, Stars of David, Gold Gelt) */
+  .j-rain {
+    position: fixed; top: -50px; z-index: 9950; pointer-events: none;
+    font-size: 28px; filter: drop-shadow(0 0 8px #feca57);
+    animation: jFall linear forwards;
+  }
+  @keyframes jFall {
+    0% { transform: translateY(0) rotate(0deg) scale(0.8); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg) scale(1.2); opacity: 0.85; }
+  }
+
+  /* Glowing Royal Blue & Gold Overload Aura */
+  body.jewish-overload #wrap, body.jewish-overload #board {
+    box-shadow: 0 0 45px #0055ff, 0 0 90px #feca57, inset 0 0 25px #0038b8 !important;
+    border: 4px solid #feca57 !important;
+    animation: horaBounce 0.48s ease-in-out infinite alternate;
+  }
+  @keyframes horaBounce {
+    from { transform: scale(1) rotate(-0.6deg); }
+    to { transform: scale(1.015) rotate(0.6deg); }
+  }
+</style>
+
+<script>
+(function() {
+  let klezmerTimer = null;
+  let rainTimer = null;
+  let overloadActive = false;
+  let danceSpeed = 1.0;
+
+  // Authentic Klezmer Clarinet + Accordion + Bass + Clap Band Engine
+  const MELODY = [
+    // Section A: "Ha-va na-gi-la, ha-va na-gi-la" (E Phrygian Dominant / Freygish scale)
+    [329.63, 1.5, 164.81], [329.63, 0.5, 0], [415.30, 0.5, 164.81], [369.99, 0.5, 0], [329.63, 1.0, 164.81],
+    [415.30, 1.5, 164.81], [415.30, 0.5, 0], [493.88, 0.5, 246.94], [440.00, 0.5, 0], [415.30, 1.0, 164.81],
+    // "Ha-va na-gi-la ve-nis-me-cha"
+    [440.00, 1.5, 174.61], [440.00, 0.5, 0], [523.25, 0.5, 174.61], [493.88, 0.5, 0], [440.00, 0.5, 174.61], [415.30, 0.5, 0],
+    [369.99, 0.5, 164.81], [329.63, 0.5, 0], [415.30, 2.0, 164.81],
+    // Section B: "Ha-va ne-ra-ne-na, ha-va ne-ra-ne-na"
+    [415.30, 1.0, 164.81], [440.00, 0.5, 0], [493.88, 0.5, 246.94], [493.88, 1.0, 164.81], [440.00, 0.5, 0], [415.30, 0.5, 246.94],
+    [440.00, 1.0, 174.61], [493.88, 0.5, 0], [523.25, 0.5, 220.00], [523.25, 1.0, 174.61], [493.88, 0.5, 0], [440.00, 0.5, 220.00],
+    // "Ha-va ne-ra-ne-na ve-nis-me-cha"
+    [493.88, 0.5, 164.81], [440.00, 0.5, 0], [415.30, 0.5, 246.94], [369.99, 0.5, 0], [329.63, 1.0, 164.81], [329.63, 1.0, 246.94],
+    // Section C: "U-ru, u-ru a-chim!"
+    [415.30, 1.0, 164.81], [415.30, 1.0, 246.94], [440.00, 0.5, 164.81], [415.30, 0.5, 0], [369.99, 0.5, 246.94], [329.63, 0.5, 0],
+    [369.99, 1.0, 146.83], [369.99, 1.0, 220.00], [415.30, 0.5, 146.83], [369.99, 0.5, 0], [329.63, 0.5, 220.00], [293.66, 0.5, 0],
+    [329.63, 2.5, 164.81]
+  ];
+
+  function playHandClap(when) {
+    const len = AC.sampleRate * 0.09;
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (AC.sampleRate * 0.025));
+    const src = AC.createBufferSource();
+    src.buffer = buf;
+    const bp = AC.createBiquadFilter();
+    bp.type = "bandpass"; bp.frequency.value = 1400; bp.Q.value = 1.5;
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0.28, when);
+    g.gain.exponentialRampToValueAtTime(0.005, when + 0.09);
+    src.connect(bp); bp.connect(g); g.connect(AC.destination);
+    src.start(when); src.stop(when + 0.09);
+  }
+
+  function playKlezmerLoop() {
+    if (!overloadActive) return;
+    if (AC.state === "suspended") AC.resume();
+
+    const beatLen = 0.25 / danceSpeed;
+    let cursor = AC.currentTime + 0.05;
+
+    MELODY.forEach(([freq, beats, bassFreq]) => {
+      const dur = beats * beatLen;
+
+      // 1. Klezmer Reed Clarinet (Sawtooth + Bandpass Resonator + Pitch Bend Slide)
+      const osc = AC.createOscillator();
+      const filter = AC.createBiquadFilter();
+      const gain = AC.createGain();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq * 0.96, cursor); // Authentic Klezmer scoop up to pitch!
+      osc.frequency.exponentialRampToValueAtTime(freq, cursor + 0.05);
+
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(freq * 2.2, cursor);
+      filter.Q.value = 2.8;
+
+      gain.gain.setValueAtTime(0.001, cursor);
+      gain.gain.linearRampToValueAtTime(0.24, cursor + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.008, cursor + dur * 0.94);
+
+      osc.connect(filter); filter.connect(gain); gain.connect(AC.destination);
+      osc.start(cursor); osc.stop(cursor + dur);
+
+      // 2. Oom-Pah Upright Bass + Off-Beat Accordion & Hand Claps
+      if (bassFreq > 0) {
+        const bass = AC.createOscillator(), bg = AC.createGain();
+        bass.type = "triangle";
+        bass.frequency.setValueAtTime(bassFreq, cursor);
+        bg.gain.setValueAtTime(0.32, cursor);
+        bg.gain.exponentialRampToValueAtTime(0.005, cursor + dur * 0.85);
+        bass.connect(bg); bg.connect(AC.destination);
+        bass.start(cursor); bass.stop(cursor + dur);
+
+        // Off-beat Accordion Chord + Hand Clap ("Oom-PAH!")
+        if (beats >= 1.0) {
+          const offTime = cursor + beatLen * 0.5;
+          playHandClap(offTime);
+          [bassFreq * 2, bassFreq * 2.5, bassFreq * 3].forEach(chFreq => {
+            const acc = AC.createOscillator(), ag = AC.createGain();
+            acc.type = "sawtooth";
+            acc.frequency.setValueAtTime(chFreq, offTime);
+            ag.gain.setValueAtTime(0.06, offTime);
+            ag.gain.exponentialRampToValueAtTime(0.003, offTime + beatLen * 0.4);
+            acc.connect(ag); ag.connect(AC.destination);
+            acc.start(offTime); acc.stop(offTime + beatLen * 0.4);
+          });
+        }
+      }
+
+      cursor += dur;
+    });
+
+    const loopMs = (cursor - AC.currentTime) * 1000;
+    danceSpeed = Math.min(1.55, danceSpeed + 0.09); // Accelerates faster each round!
+    klezmerTimer = setTimeout(playKlezmerLoop, loopMs);
+  }
+
+  function startOverload() {
+    if (overloadActive) return;
+    overloadActive = true;
+    danceSpeed = 1.0;
+    document.body.classList.add("jewish-theme", "jewish-overload");
+    playKlezmerLoop();
+
+    // Continuous Rain of Dreidels, Stars of David, Menorahs & Gold Gelt
+    const icons = ["✡️", "🕎", "🪙", "🕍", "🎺", "💙", "🤍"];
+    rainTimer = setInterval(() => {
+      if (!overloadActive) return;
+      const el = document.createElement("div");
+      el.className = "j-rain";
+      el.textContent = icons[Math.random() * icons.length | 0];
+      el.style.left = (Math.random() * 96) + "vw";
+      const fallDur = 2.2 + Math.random() * 2.0;
+      el.style.animationDuration = fallDur + "s";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), fallDur * 1000);
+    }, 180);
+
+    explode(window.innerWidth / 2, window.innerHeight / 2, true);
+    render();
+  }
+
+  function stopOverload() {
+    overloadActive = false;
+    clearTimeout(klezmerTimer);
+    clearInterval(rainTimer);
+    document.body.classList.remove("jewish-theme", "jewish-overload");
+    render();
+  }
+
+  // Upgrade the existing toggle button to launch full Jewish Overload
+  const jBtn = document.getElementById("jewish-mode-btn");
+  if (jBtn) {
+    jBtn.textContent = "✡️ Jewish Overload: OFF";
+    jBtn.onclick = function() {
+      if (!overloadActive) {
+        jBtn.classList.add("active-jmode");
+        jBtn.textContent = "✡️ JEWISH OVERLOAD: MAX!! 🕎";
+        startOverload();
+      } else {
+        jBtn.classList.remove("active-jmode");
+        jBtn.textContent = "✡️ Jewish Overload: OFF";
+        stopOverload();
+      }
+    };
+  }
+
+  // Transform ALL White pieces into festive icons during Overload
+  const overloadRender = render;
+  render = function() {
+    overloadRender.apply(this, arguments);
+    if (!overloadActive) return;
+    const sqs = document.querySelectorAll(".sq");
+    const map = { wK: "✡️", wQ: "🕎", wR: "🕍", wB: "🎺", wN: "🦁", wP: "🪙" };
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const p = bd[r][c];
+        if (map[p]) {
+          const pc = sqs[r * 8 + c]?.querySelector(".pc");
+          if (pc) pc.textContent = map[p];
+        }
+      }
+    }
+  };
+
+  // Extra Blue, White & Gold fireworks on every capture during Overload
+  const overloadMv = mv;
+  mv = function(f, t) {
+    const isCap = Boolean(bd[t[0]][t[1]]);
+    overloadMv.apply(this, arguments);
+    if (overloadActive && isCap) {
+      setTimeout(() => {
+        const shout = document.createElement("div");
+        shout.className = "combo-txt";
+        shout.style.color = "#feca57";
+        shout.style.textShadow = "0 0 16px #0055ff, 0 3px 0 #001a57";
+        const phrases = ["✡️ MAZEL TOV!! ✡️", "🥂 L'CHAIM!! 🥂", "🕎 HAVA NAGILA!! 🕎"];
+        shout.textContent = phrases[Math.random() * phrases.length | 0];
+        shout.style.left = "50%"; shout.style.top = "38%";
+        document.body.appendChild(shout);
+        setTimeout(() => shout.remove(), 1200);
+      }, 235);
+    }
+  };
+})();
+</script>
+<style>
+  #menorah-bar {
+    display: none;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 6px 14px;
+    background: linear-gradient(180deg, rgba(0,56,184,0.85), rgba(0,25,90,0.95));
+    border: 2px solid #feca57;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(254, 202, 87, 0.5);
+  }
+  body.jewish-overload #menorah-bar { display: flex; }
+
+  .candle-wrap { display: flex; flex-direction: column; align-items: center; }
+  .flame {
+    width: 10px; height: 16px; border-radius: 50% 50% 35% 35%;
+    background: radial-gradient(circle, #fff 10%, #feca57 50%, #ff6b6b 95%);
+    box-shadow: 0 0 12px #feca57, 0 0 22px #ff9f43;
+    opacity: 0.15; transform: scale(0.5);
+    transition: all 0.3s ease;
+  }
+  .candle-wrap.lit .flame {
+    opacity: 1; transform: scale(1);
+    animation: flicker 0.35s infinite alternate;
+  }
+  @keyframes flicker {
+    from { transform: scale(1) rotate(-3deg); }
+    to { transform: scale(1.12) rotate(3deg); }
+  }
+  .candle-stick {
+    width: 8px; height: 22px; background: linear-gradient(90deg, #38bdf8, #fff, #0284c7);
+    border-radius: 2px; border: 1px solid #feca57;
+  }
+  .shamash .candle-stick { height: 30px; background: linear-gradient(90deg, #feca57, #fff, #d97706); }
+
+  #dreidel-box {
+    display: none;
+    align-items: center; justify-content: space-between;
+    background: #002366; border: 2px solid #feca57;
+    padding: 6px 10px; border-radius: 6px; color: #fff;
+  }
+  body.jewish-overload #dreidel-box { display: flex; }
+  #dreidel-face {
+    font-size: 22px; font-weight: 900; color: #feca57;
+    background: #0038b8; border: 2px solid #fff;
+    width: 36px; height: 36px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 10px #feca57;
+  }
+  .spinning-dreidel { animation: spinDreidel 0.15s linear infinite; }
+  @keyframes spinDreidel { to { transform: rotateY(360deg); } }
+
+  .hora-spin { animation: horaTwirl 0.85s cubic-bezier(.17,.89,.32,1.49); }
+  @keyframes horaTwirl {
+    0% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.06) rotate(6deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+</style>
+
+<script>
+(function() {
+  const boardCol = document.getElementById("board-col");
+  if (boardCol && !document.getElementById("menorah-bar")) {
+    const menorah = document.createElement("div");
+    menorah.id = "menorah-bar";
+    let html = "";
+    for (let i = 0; i < 9; i++) {
+      const isShamash = i === 4;
+      html += `
+        <div class="candle-wrap ${isShamash ? 'shamash lit' : ''}" id="mc-${i}">
+          <div class="flame"></div>
+          <div class="candle-stick"></div>
+        </div>
+      `;
+    }
+    menorah.innerHTML = html;
+    boardCol.insertBefore(menorah, boardCol.firstChild);
+  }
+
+  const panel = document.getElementById("panel-body");
+  const hist = document.getElementById("history");
+  if (panel && hist && !document.getElementById("dreidel-box")) {
+    const dBox = document.createElement("div");
+    dBox.id = "dreidel-box";
+    dBox.innerHTML = `
+      <div style="font-size:11px;font-weight:800;">🪀 DREIDEL SPIN<br><span id="dreidel-res" style="color:#feca57;">Win up to +500🪙</span></div>
+      <div id="dreidel-face">ג</div>
+      <button class="bet-btn" style="flex:none;padding:6px 10px;background:#feca57;color:#111;" onclick="spinDreidel()">Spin (25🪙)</button>
+    `;
+    panel.insertBefore(dBox, hist);
+  }
+
+  function playShofarBlast() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(233.08, t);
+    o.frequency.setValueAtTime(349.23, t + 0.25);
+    o.frequency.linearRampToValueAtTime(360.0, t + 1.15);
+
+    f.type = "bandpass";
+    f.frequency.setValueAtTime(750, t);
+    f.Q.value = 3.2;
+
+    g.gain.setValueAtTime(0.01, t);
+    g.gain.linearRampToValueAtTime(0.42, t + 0.08);
+    g.gain.setValueAtTime(0.42, t + 0.95);
+    g.gain.exponentialRampToValueAtTime(0.005, t + 1.25);
+
+    o.connect(f); f.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + 1.25);
+  }
+
+  window.spinDreidel = function() {
+    let coins = parseInt(localStorage.getItem("chess_coins") || "1000", 10);
+    if (coins < 25) { alert("Need 25 coins! Click +500 in the Casino box."); return; }
+    coins -= 25;
+    localStorage.setItem("chess_coins", coins);
+
+    const face = document.getElementById("dreidel-face");
+    const res = document.getElementById("dreidel-res");
+    const sides = [
+      { char: "נ", name: "Nun (Nothing)", delta: 0 },
+      { char: "ג", name: "GIMEL! (+500🪙)", delta: 500 },
+      { char: "ה", name: "Hei (+100🪙)", delta: 100 },
+      { char: "ש", name: "Shin (-25🪙)", delta: -25 }
+    ];
+
+    face.classList.add("spinning-dreidel");
+    let ticks = 0;
+    const iv = setInterval(() => {
+      face.textContent = sides[ticks % 4].char;
+      ticks++;
+      if (ticks >= 12) {
+        clearInterval(iv);
+        face.classList.remove("spinning-dreidel");
+        const pick = sides[Math.random() * 4 | 0];
+        face.textContent = pick.char;
+        res.textContent = pick.name;
+        coins = Math.max(0, coins + pick.delta);
+        localStorage.setItem("chess_coins", coins);
+        const bal = document.getElementById("coin-bal");
+        if (bal) bal.textContent = coins.toLocaleString();
+        if (pick.char === "ג") {
+          playShofarBlast();
+          explode(window.innerWidth / 2, window.innerHeight / 2, true);
+        }
+      }
+    }, 65);
+  };
+
+  function lightNextCandle() {
+    const order =;
+    for (let i = 0; i < order.length; i++) {
+      const el = document.getElementById("mc-" + order[i]);
+      if (el && !el.classList.contains("lit")) {
+        el.classList.add("lit");
+        break;
+      }
+    }
+  }
+
+  const maxJewishMv = mv;
+  mv = function(f, t) {
+    const isCap = Boolean(bd[t[0]][t[1]]);
+    const isWhite = bd[f[0]][f[1]]?.[0] === "w";
+    maxJewishMv.apply(this, arguments);
+
+    if (document.body.classList.contains("jewish-overload") && isWhite) {
+      setTimeout(() => {
+        if (isCap) lightNextCandle();
+        const inCheck = chk(bd, "b");
+        if (go === 1 && inCheck) {
+          playShofarBlast();
+          const b = document.getElementById("board");
+          if (b) { b.classList.remove("hora-spin"); void b.offsetWidth; b.classList.add("hora-spin"); }
+          const shout = document.createElement("div");
+          shout.className = "combo-txt";
+          shout.style.fontSize = "38px";
+          shout.style.color = "#feca57";
+          shout.style.textShadow = "0 0 20px #0055ff, 0 4px 0 #001a57";
+          shout.textContent = "✡️ TEKIAH GEDOLAH! AM YISRAEL CHAI! ✡️";
+          shout.style.left = "50%"; shout.style.top = "35%";
+          document.body.appendChild(shout);
+          setTimeout(() => shout.remove(), 1800);
+        } else if (inCheck) {
+          playShofarBlast();
+        }
+      }, 240);
+    }
+  };
+})();
+</script>
+<style>
+  #jotaro-30s-cutscene {
+    position: fixed; inset: 0; z-index: 10050;
+    background: radial-gradient(circle at center, #1e0b36 0%, #05020a 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden; color: #fff; font-family: 'Segoe UI', Impact, sans-serif;
+  }
+  .jojo-speedlines {
+    position: absolute; inset: -50%; width: 200%; height: 200%;
+    background: repeating-conic-gradient(from 0deg, rgba(190, 46, 221, 0.18) 0deg 3deg, transparent 3deg 10deg);
+    animation: spinLines 12s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes spinLines { to { transform: rotate(360deg); } }
+
+  #jojo-progress-wrap {
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 8px; background: rgba(255,255,255,0.15);
+  }
+  #jojo-progress-bar {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #00f2fe, #e056fd, #feca57);
+    transition: width 0.25s linear;
+  }
+  #jojo-skip-btn {
+    position: absolute; top: 20px; right: 24px; z-index: 10060;
+    background: rgba(0,0,0,0.65); color: #fff; border: 2px solid #e056fd;
+    padding: 8px 16px; border-radius: 50px; font-weight: 800; font-size: 13px;
+    cursor: pointer; transition: 0.15s;
+  }
+  #jojo-skip-btn:hover { background: #e056fd; color: #111; }
+
+  #jojo-stage-art {
+    position: relative; z-index: 5; width: 260px; height: 260px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.6s cubic-bezier(.17,.89,.32,1.49), filter 0.4s;
+  }
+  .aura-ring-big {
+    position: absolute; inset: -25px; border-radius: 50%;
+    border: 4px dashed #00f2fe;
+    box-shadow: 0 0 40px #be2edd, inset 0 0 40px #00f2fe;
+    animation: spinLines 4s linear infinite;
+  }
+  #jojo-act-title {
+    position: relative; z-index: 6; margin-top: 20px;
+    font-size: 52px; font-weight: 900; font-style: italic; text-transform: uppercase;
+    text-align: center; letter-spacing: 2px; padding: 0 20px;
+    color: #fff; text-shadow: 0 0 20px #e056fd, 0 5px 0 #300a42, 0 10px 25px #000;
+    animation: actPop 0.45s cubic-bezier(.17,.89,.32,1.49);
+  }
+  #jojo-act-sub {
+    position: relative; z-index: 6; margin-top: 10px;
+    font-size: 22px; font-weight: 800; color: #feca57;
+    background: rgba(48, 10, 66, 0.85); border: 2px solid #e056fd;
+    padding: 8px 24px; border-radius: 8px; letter-spacing: 1.5px;
+    box-shadow: 0 0 20px rgba(224, 86, 253, 0.6);
+  }
+  @keyframes actPop {
+    0% { transform: scale(2.2) rotate(-4deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .ora-fist {
+    position: absolute; font-size: 46px; z-index: 8; pointer-events: none;
+    filter: drop-shadow(0 0 12px #00f2fe);
+    animation: fistPunch 0.35s ease-out forwards;
+  }
+  @keyframes fistPunch {
+    0% { transform: scale(0.2) translate(-40px, 20px); opacity: 0; }
+    50% { transform: scale(1.4) translate(10px, -10px); opacity: 1; }
+    100% { transform: scale(1.8) translate(40px, -30px); opacity: 0; }
+  }
+  .tbc-arrow {
+    margin-top: 18px; background: #feca57; color: #111;
+    font-size: 26px; font-weight: 900; font-style: italic;
+    padding: 8px 34px 8px 20px;
+    clip-path: polygon(0% 15%, 85% 15%, 85% 0%, 100% 50%, 85% 100%, 85% 85%, 0% 85%);
+    box-shadow: 0 0 25px #feca57;
+    animation: actPop 0.4s ease;
+  }
+</style>
+
+<script>
+window._jojoCutsceneState = { timers: [], musicLoop: null, progressIv: null, menaceIv: null };
+
+window.BIG_JOTARO_ART = `
+  <div class="aura-ring-big"></div>
+  <svg viewBox="0 0 120 120" width="230" height="230" style="filter:drop-shadow(0 0 18px #be2edd);">
+    <circle cx="84" cy="38" r="24" fill="rgba(190,46,221,0.65)" stroke="#00f2fe" stroke-width="3"/>
+    <path d="M72 30 L80 18 L86 28 L94 18 L96 44 L72 44 Z" fill="#e056fd"/>
+    <circle cx="80" cy="36" r="2.5" fill="#fff"/><circle cx="90" cy="36" r="2.5" fill="#fff"/>
+    <path d="M22 115 L30 62 L82 62 L90 115 Z" fill="#121216" stroke="#00f2fe" stroke-width="2.5"/>
+    <path d="M46 66 Q58 84 68 65" fill="none" stroke="#feca57" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="55" cy="42" r="17" fill="#f5cba7"/>
+    <path d="M46 39 L53 41 M64 39 L57 41" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M49 50 Q55 48 61 50" stroke="#111" stroke-width="2" fill="none"/>
+    <path d="M32 32 L82 28 L76 14 L38 16 Z" fill="#09090b"/>
+    <path d="M28 32 L86 30 L80 37 L32 37 Z" fill="#000"/>
+    <circle cx="49" cy="25" r="3.5" fill="#feca57"/>
+    <rect x="57" y="22" width="7" height="5" fill="#feca57"/>
+  </svg>
+`;
+
+window.speakJP = function(text, pitch = 0.85, rate = 1.0) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const voices = window.speechSynthesis.getVoices();
+  const jp = voices.find(v => v.lang.toLowerCase().startsWith("ja")) || null;
+  const u = new SpeechSynthesisUtterance(text);
+  if (jp) { u.voice = jp; u.lang = "ja-JP"; } else { u.lang = "ja-JP"; }
+  u.volume = 1.0; u.pitch = pitch; u.rate = rate;
+  window.speechSynthesis.speak(u);
+};
+
+window.startStardustTheme = function() {
+  if (AC.state === "suspended") AC.resume();
+  const riff = [
+    [246.94, 0.4], [246.94, 0.2], [293.66, 0.4], [369.99, 0.6],
+    [329.63, 0.3], [293.66, 0.3], [246.94, 0.6], [185.00, 0.4],
+    [220.00, 0.4], [246.94, 0.8]
+  ];
+  function playPhrase() {
+    if (!document.getElementById("jotaro-30s-cutscene")) return;
+    let t = AC.currentTime + 0.05;
+    riff.forEach(([freq, dur]) => {
+      const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(freq, t);
+      f.type = "lowpass"; f.frequency.setValueAtTime(1600, t);
+      g.gain.setValueAtTime(0.01, t); g.gain.linearRampToValueAtTime(0.22, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.008, t + dur * 0.92);
+      o.connect(f); f.connect(g); g.connect(AC.destination);
+      o.start(t); o.stop(t + dur);
+
+      const b = AC.createOscillator(), bg = AC.createGain();
+      b.type = "triangle"; b.frequency.setValueAtTime(freq / 2, t);
+      bg.gain.setValueAtTime(0.28, t); bg.gain.exponentialRampToValueAtTime(0.005, t + dur * 0.9);
+      b.connect(bg); bg.connect(AC.destination);
+      b.start(t); b.stop(t + dur);
+      t += dur;
+    });
+    window._jojoCutsceneState.musicLoop = setTimeout(playPhrase, (t - AC.currentTime) * 1000);
+  }
+  playPhrase();
+};
+</script>
+<script>
+(function() {
+  const st = window._jojoCutsceneState;
+
+  window.endJotaroCutscene = function() {
+    st.timers.forEach(clearTimeout);
+    st.timers = [];
+    clearTimeout(st.musicLoop);
+    clearInterval(st.progressIv);
+    clearInterval(st.menaceIv);
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    document.body.classList.remove("jojo-invert");
+
+    const el = document.getElementById("jotaro-30s-cutscene");
+    if (el) el.remove();
+    render();
+  };
+
+  window.play30SecondJotaroCutscene = function(r, c) {
+    window.endJotaroCutscene();
+    bd[r][c] = "wJ";
+
+    const cut = document.createElement("div");
+    cut.id = "jotaro-30s-cutscene";
+    cut.innerHTML = `
+      <div class="jojo-speedlines"></div>
+      <button id="jojo-skip-btn" onclick="endJotaroCutscene()">⏭️ Skip Cutscene (30s)</button>
+      <div id="jojo-stage-art" style="transform:scale(0.6);filter:grayscale(1);">
+        <span style="font-size:110px;">♙</span>
+      </div>
+      <div id="jojo-act-title">NANI?! THE PAWN SURVIVED?!</div>
+      <div id="jojo-act-sub">ACT I • FATE DEFIED (1 IN 100 CHANCE)</div>
+      <div id="jojo-progress-wrap"><div id="jojo-progress-bar"></div></div>
+    `;
+    document.body.appendChild(cut);
+
+    const art = document.getElementById("jojo-stage-art");
+    const title = document.getElementById("jojo-act-title");
+    const sub = document.getElementById("jojo-act-sub");
+    const bar = document.getElementById("jojo-progress-bar");
+    const skipBtn = document.getElementById("jojo-skip-btn");
+
+    const startTime = Date.now();
+    const totalDuration = 30000;
+    st.progressIv = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const pct = Math.min(100, (elapsed / totalDuration) * 100);
+      const rem = Math.max(0, Math.ceil((totalDuration - elapsed) / 1000));
+      if (bar) bar.style.width = pct + "%";
+      if (skipBtn) skipBtn.textContent = `⏭️ Skip Cutscene (${rem}s)`;
+    }, 200);
+
+    st.menaceIv = setInterval(() => {
+      if (!document.getElementById("jotaro-30s-cutscene")) return;
+      const m = document.createElement("div");
+      m.className = "menacing";
+      m.style.zIndex = "10055";
+      m.textContent = "ゴゴゴ";
+      m.style.left = (8 + Math.random() * 82) + "vw";
+      m.style.top = (15 + Math.random() * 70) + "vh";
+      cut.appendChild(m);
+      setTimeout(() => m.remove(), 2500);
+    }, 450);
+
+    // ACT 1 (0s): Time Freeze & Shock
+    document.body.classList.add("jojo-invert");
+    window.speakJP("な、なんだと！？", 1.1, 1.0);
+    st.timers.push(setTimeout(() => document.body.classList.remove("jojo-invert"), 800));
+
+    // ACT 2 (6s): The Awakening — "Yare Yare Daze..."
+    st.timers.push(setTimeout(() => {
+      window.startStardustTheme();
+      explode(window.innerWidth / 2, window.innerHeight / 2, true);
+      art.style.transform = "scale(1)";
+      art.style.filter = "none";
+      art.innerHTML = window.BIG_JOTARO_ART;
+      title.style.animation = "none"; void title.offsetWidth; title.style.animation = "actPop 0.45s ease";
+      title.style.color = "#e056fd";
+      title.textContent = "ゴゴ YARE YARE DAZE... ゴゴ";
+      sub.textContent = "ACT II • JOTARO KUJO ENTERS THE BOARD";
+      window.speakJP("やれやれだぜ……", 0.72, 0.88);
+    }, 6000));
+
+    // ACT 3 (13s): Star Platinum Stand Manifests!
+    st.timers.push(setTimeout(() => {
+      document.body.classList.add("jojo-invert");
+      setTimeout(() => document.body.classList.remove("jojo-invert"), 350);
+      explode(window.innerWidth / 2, window.innerHeight / 2, true);
+      art.style.transform = "scale(1.18)";
+      title.style.animation = "none"; void title.offsetWidth; title.style.animation = "actPop 0.45s ease";
+      title.style.color = "#00f2fe";
+      title.textContent = "⭐ STAR PLATINUM: AWAKENED! ⭐";
+      sub.textContent = "ACT III • POWER: QUEEN + KNIGHT • ABILITY: TIME STOP";
+      window.speakJP("スタープラチナ！！", 0.85, 1.05);
+    }, 13000));
+
+    // ACT 4 (20s): 6-Second ORA ORA Barrage Showcase!
+    st.timers.push(setTimeout(() => {
+      title.style.animation = "none"; void title.offsetWidth; title.style.animation = "actPop 0.45s ease";
+      title.style.color = "#ff007f";
+      title.textContent = "👊 ORA ORA ORA ORA ORAAA!! 👊";
+      sub.textContent = "ACT IV • STAND BARRAGE UNLEASHED";
+      window.speakJP("オラオラオラオラオラオラオラーッ！！", 1.25, 1.35);
+
+      for (let i = 0; i < 18; i++) {
+        st.timers.push(setTimeout(() => {
+          if (!document.getElementById("jotaro-30s-cutscene")) return;
+          const fist = document.createElement("div");
+          fist.className = "ora-fist";
+          fist.textContent = i % 2 === 0 ? "👊" : "💥";
+          fist.style.left = (25 + Math.random() * 50) + "vw";
+          fist.style.top = (25 + Math.random() * 45) + "vh";
+          cut.appendChild(fist);
+          setTimeout(() => fist.remove(), 360);
+          if (i % 4 === 0) explode(window.innerWidth / 2, window.innerHeight / 2, false);
+        }, i * 320));
+      }
+    }, 20000));
+
+    // ACT 5 (26.5s): "To Be Continued" Finale & Return to Match
+    st.timers.push(setTimeout(() => {
+      art.style.transform = "scale(1.05)";
+      title.style.animation = "none"; void title.offsetWidth; title.style.animation = "actPop 0.45s ease";
+      title.style.color = "#feca57";
+      title.textContent = "YOUR MOVE, BOT.";
+      const curSub = document.getElementById("jojo-act-sub");
+      if (curSub) curSub.outerHTML = `<div class="tbc-arrow">➡️ TO BE CONTINUED...</div>`;
+      window.speakJP("さあ、お前の番だ。", 0.78, 0.95);
+    }, 26500));
+
+    // Finish at 30 seconds
+    st.timers.push(setTimeout(() => {
+      window.endJotaroCutscene();
+      const statusEl = document.getElementById("status");
+      if (statusEl) statusEl.innerHTML = `<span style="color:#e056fd">🧢 JOTARO & STAR PLATINUM READY! (Press T for Time Stop)</span>`;
+    }, 30000));
+  };
+
+  // Press "J" anytime to launch the 30-second cutscene
+  document.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "j" && !go && !document.getElementById("jotaro-30s-cutscene")) {
+      e.stopImmediatePropagation();
+      for (let r = 7; r >= 0; r--) {
+        for (let c = 0; c < 8; c++) {
+          if (bd[r][c] === "wP") {
+            window.play30SecondJotaroCutscene(r, c);
+            return;
+          }
+        }
+      }
+    }
+  }, true);
+
+  // Hook the 1-in-100 Pawn survival trigger into the 30-second cutscene
+  const cutMv = mv;
+  mv = function(f, t) {
+    const r1 = f[0], c1 = f[1], r2 = t[0], c2 = t[1];
+    const attacker = bd[r1][c1];
+    const victim = bd[r2][c2];
+    if (victim === "wP" && attacker && attacker[0] === "b" && Math.random() < 0.01) {
+      sel = null;
+      lm = [];
+      tn = "w";
+      document.getElementById("clk-w")?.classList.add("active");
+      document.getElementById("clk-b")?.classList.remove("active");
+      window.play30SecondJotaroCutscene(r2, c2);
+      return;
+    }
+    cutMv.apply(this, arguments);
+  };
+})();
+</script>
+<style>
+  #ad-overlay {
+    position: fixed; inset: 0; z-index: 10080;
+    background: rgba(10, 12, 18, 0.94);
+    backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif;
+    animation: adFadeIn 0.25s ease;
+  }
+  @keyframes adFadeIn { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: scale(1); } }
+
+  .ad-card {
+    width: 480px; max-width: 92vw;
+    background: linear-gradient(145deg, #1e272e, #0f1419);
+    border: 3px solid #feca57; border-radius: 16px;
+    padding: 26px; text-align: center; position: relative;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(254, 202, 87, 0.35);
+  }
+  .ad-badge {
+    position: absolute; top: 12px; left: 14px;
+    background: #feca57; color: #111; font-size: 11px; font-weight: 900;
+    padding: 3px 8px; border-radius: 4px; letter-spacing: 1px;
+  }
+  .ad-icon {
+    font-size: 68px; margin: 12px 0;
+    animation: adBounce 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes adBounce { from { transform: scale(1) rotate(-4deg); } to { transform: scale(1.12) rotate(4deg); } }
+
+  .ad-headline {
+    font-size: 26px; font-weight: 900; color: #00f2fe; margin-bottom: 8px;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .ad-copy {
+    font-size: 15px; color: #d2dae2; line-height: 1.5; margin-bottom: 20px;
+  }
+  .ad-footer {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  #ad-skip-btn {
+    flex: 1; background: #81b64c; color: #fff; border: none;
+    padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 800;
+    cursor: pointer; transition: 0.15s;
+  }
+  #ad-skip-btn:disabled {
+    background: #485460; color: #d2dae2; cursor: not-allowed;
+  }
+  #ad-noads-btn {
+    background: linear-gradient(135deg, #feca57, #ff9f43); color: #111;
+    border: none; padding: 12px 14px; border-radius: 8px;
+    font-size: 12px; font-weight: 900; cursor: pointer;
+  }
+</style>
+
+<script>
+(function() {
+  let moveCounter = 0;
+  let adFreeUnlocked = localStorage.getItem("chess_ad_free") === "1";
+  let adJingleTimer = null;
+
+  const PARODY_ADS = [
+    {
+      icon: "💊",
+      title: "BLUNDER-GONE™ EXTRA STRENGTH",
+      copy: "Tired of hanging your Queen on Move 4? Take two Blunder-Gone™ tablets before every game! (Side effects include yelling 'THE ROOK!' at random strangers.)"
+    },
+    {
+      icon: "🎩",
+      title: "SPEEDWAGON FOUNDATION INSURANCE",
+      copy: "Did Jotaro Kujo freeze time and obliterate your entire back rank? File a claim with the Speedwagon Foundation today—100% Stand-damage coverage!"
+    },
+    {
+      icon: "👓",
+      title: "GOTHAMCHESS SCREAMING BOOTCAMP",
+      copy: "Learn how to sacrifice your Rook for zero compensation and still convince your chat it was a Brilliant move! Enroll now for 0 Chess Coins!"
+    },
+    {
+      icon: "🎰",
+      title: "CHESS CASINO MEGA-SLOTS",
+      copy: "Fact: 99% of chess players stop spinning right before hitting Triple Golden Kings! Spin the reels in your sidebar right now!"
+    }
+  ];
+
+  function playElevatorJingle() {
+    if (AC.state === "suspended") AC.resume();
+    const notes = [392.00, 493.88, 587.33, 493.88, 523.25, 659.25, 587.33, 493.88];
+    let step = 0;
+    adJingleTimer = setInterval(() => {
+      if (!document.getElementById("ad-overlay")) { clearInterval(adJingleTimer); return; }
+      const freq = notes[step % notes.length];
+      const t = AC.currentTime;
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.005, t + 0.25);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t); o.stop(t + 0.26);
+      step++;
+    }, 280);
+  }
+
+  window.closeAdBreak = function() {
+    clearInterval(adJingleTimer);
+    const el = document.getElementById("ad-overlay");
+    if (el) el.remove();
+  };
+
+  window.buyAdFreeVIP = function() {
+    let coins = parseInt(localStorage.getItem("chess_coins") || "1000", 10);
+    if (coins < 500) {
+      alert("You need 500 🪙 Chess Coins for Ad-Free VIP! Spin the slots or win a match!");
+      return;
+    }
+    coins -= 500;
+    localStorage.setItem("chess_coins", coins);
+    localStorage.setItem("chess_ad_free", "1");
+    adFreeUnlocked = true;
+    const bal = document.getElementById("coin-bal");
+    if (bal) bal.textContent = coins.toLocaleString();
+    window.closeAdBreak();
+    explode(window.innerWidth / 2, window.innerHeight / 2, true);
+  };
+
+  window.triggerParodyAd = function() {
+    if (adFreeUnlocked || document.getElementById("ad-overlay") || document.getElementById("jotaro-30s-cutscene")) return;
+
+    const ad = PARODY_ADS[Math.random() * PARODY_ADS.length | 0];
+    const overlay = document.createElement("div");
+    overlay.id = "ad-overlay";
+    overlay.innerHTML = `
+      <div class="ad-card">
+        <div class="ad-badge">AD BREAK • 1 OF 1</div>
+        <div class="ad-icon">${ad.icon}</div>
+        <div class="ad-headline">${ad.title}</div>
+        <div class="ad-copy">${ad.copy}</div>
+        <div class="ad-footer">
+          <button id="ad-skip-btn" disabled onclick="closeAdBreak()">Skip Ad in 5s...</button>
+          <button id="ad-noads-btn" onclick="buyAdFreeVIP()">🚫 Remove Ads (500🪙)</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    playElevatorJingle();
+
+    let sec = 5;
+    const skipBtn = document.getElementById("ad-skip-btn");
+    const countdown = setInterval(() => {
+      if (!document.getElementById("ad-overlay")) { clearInterval(countdown); return; }
+      sec--;
+      if (sec > 0) {
+        skipBtn.textContent = `Skip Ad in ${sec}s...`;
+      } else {
+        clearInterval(countdown);
+        skipBtn.disabled = false;
+        skipBtn.textContent = "⏭️ Skip Ad";
+      }
+    }, 1000);
+  };
+
+  // Trigger an ad break automatically every 6 player moves
+  const adHookMv = mv;
+  mv = function(f, t) {
+    const isHuman = bd[f[0]][f[1]]?.[0] === "w";
+    adHookMv.apply(this, arguments);
+    if (isHuman && !go) {
+      moveCounter++;
+      if (moveCounter % 6 === 0) {
+        setTimeout(window.triggerParodyAd, 350);
+      }
+    }
+  };
+})();
+</script>
+<style>
+  #date-modal {
+    position: fixed; inset: 0; z-index: 10090;
+    background: rgba(20, 5, 25, 0.88);
+    backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    animation: datePop 0.25s cubic-bezier(.17,.89,.32,1.49);
+  }
+  @keyframes datePop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+
+  .date-card {
+    width: 460px; max-width: 92vw;
+    background: linear-gradient(160deg, #2d142c, #1a0b1c);
+    border: 3px solid #ff6b81; border-radius: 18px;
+    padding: 22px; color: #fff; text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.85), 0 0 35px rgba(255, 107, 129, 0.45);
+    position: relative;
+  }
+  .date-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 800; color: #ff9ff3; margin-bottom: 10px;
+  }
+  .affection-bar-bg {
+    width: 140px; height: 12px; background: #111; border-radius: 10px;
+    border: 1px solid #ff6b81; overflow: hidden; display: inline-block; vertical-align: middle;
+  }
+  #affection-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #ff6b81, #ff9ff3);
+    transition: width 0.35s ease;
+  }
+  .date-portrait {
+    font-size: 76px; margin: 8px 0;
+    filter: drop-shadow(0 0 18px #ff6b81);
+    animation: heartFloat 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes heartFloat { from { transform: translateY(0) scale(1); } to { transform: translateY(-6px) scale(1.08); } }
+
+  .date-name { font-size: 22px; font-weight: 900; color: #ff9ff3; }
+  .date-speech {
+    background: rgba(0,0,0,0.45); border: 1px solid rgba(255,159,243,0.3);
+    border-radius: 10px; padding: 12px; margin: 12px 0 16px;
+    font-size: 15px; font-style: italic; color: #ffeaa7; line-height: 1.4;
+  }
+  .date-choices { display: flex; flex-direction: column; gap: 8px; }
+  .choice-btn {
+    background: #3d1c3c; color: #fff; border: 1px solid #ff6b81;
+    padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: 0.15s; text-align: left;
+  }
+  .choice-btn:hover { background: #ff6b81; color: #111; transform: translateX(4px); }
+
+  .soulmate-heart {
+    position: absolute; top: -8px; left: -6px; font-size: 16px; z-index: 25;
+    filter: drop-shadow(0 0 6px #ff007f);
+    animation: heartFloat 0.8s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+window._chessDatingData = {
+  affection: {},
+  soulmates: {},
+  personas: {
+    Q: {
+      name: "Lady Victoria (Queen)",
+      intro: "Oh, you finally decided to talk to me instead of blundering me on move 5?",
+      options: [
+        { text: "🌹 'You're worth 9 points, but to me you're priceless.'", delta: 40, reply: "Flattery will get you everywhere... especially to c7 checkmate! 💕" },
+        { text: "🛡️ 'I promise I'll never leave you undefended again.'", delta: 35, reply: "A player who actually defends their Queen?! Marry me right now!" },
+        { text: "💀 'Want to get sacrificed for a Knight fork?'", delta: -25, reply: "Excuse me?! Go date a Pawn with that attitude!" }
+      ]
+    },
+    N: {
+      name: "Sir Lancelot (Knight)",
+      intro: "M'lady / M'lord! I jumped over three pieces just to gaze into your eyes!",
+      options: [
+        { text: "🐴 'I love a piece that isn't afraid to take an L-shaped path.'", delta: 45, reply: "Neighbors call me erratic, you call me romantic! Neigh-ver leave me!" },
+        { text: "🥕 'Here's a sugar cube and an outpost on e5.'", delta: 35, reply: "An outpost on e5?! That's the sweetest thing anyone's ever given me!" },
+        { text: "📐 'Why can't you just move in a straight line?'", delta: -20, reply: "Wow, diagonal-ist much? My heart is broken in an L-shape." }
+      ]
+    },
+    R: {
+      name: "Brick 'The Fortress' (Rook)",
+      intro: "*Flexes stone muscles* You came to visit me on the open file?",
+      options: [
+        { text: "💪 'You're the strongest pillar of my endgame.'", delta: 40, reply: "Bro... *wipes tear* ...nobody ever appreciates my rank control like you." },
+        { text: "🏰 'Want to castle together later?'", delta: 45, reply: "Tucking the King safely away? Say less, I'm already sliding over." },
+        { text: "🗣️ 'AND HE SACRIFICES... THE ROOOOK!!'", delta: -30, reply: "NOT AGAIN!! Tell Levy Rozman to stay away from me!!" }
+      ]
+    },
+    B: {
+      name: "Cardinal Sebastian (Bishop)",
+      intro: "Ah, we meet along the same light-squared diagonal of destiny...",
+      options: [
+        { text: "✨ 'You're a sniper from across the entire board.'", delta: 40, reply: "You truly see my long-range vision! My heart beats at 45 degrees!" },
+        { text: "🍷 'Care for a quiet evening on fianchetto g2?'", delta: 35, reply: "The g2 square? How intimate! I shall guard your diagonal forever." },
+        { text: "⬛ 'Too bad you can never touch dark squares.'", delta: -20, reply: "Why must you bring up my greatest insecurity?!" }
+      ]
+    },
+    P: {
+      name: "Pip (Humble Pawn)",
+      intro: "W-whoa, you're talking to me?! I'm only worth 1 point...",
+      options: [
+        { text: "👑 'One day you'll reach the 8th rank and become a Queen.'", delta: 50, reply: "You really believe in me?! I'll march through en passant for you!!" },
+        { text: "🛡️ 'You're the soul of my entire pawn structure.'", delta: 35, reply: "Nobody's ever called me the soul of anything before! 💖" },
+        { text: "🧱 'You're just here to block the enemy Rook.'", delta: -25, reply: "Ouch... right in the 7th rank." }
+      ]
+    },
+    J: {
+      name: "Jotaro Kujo",
+      intro: "Yare yare daze... What do you want? Star Platinum is watching.",
+      options: [
+        { text: "🧢 'Your hat and coat are the coolest thing on this board.'", delta: 45, reply: "...Hmph. Not bad. Good grief, I guess I'll watch your back." },
+        { text: "🐬 'Want to go study marine biology after this match?'", delta: 50, reply: "...Yeah. That actually sounds pretty good." },
+        { text: "🧛 'DIO's stand is cooler than yours.'", delta: -50, reply: "ORA!! Watch your mouth before time stops for you." }
+      ]
+    }
+  }
+};
+</script>
+<script>
+(function() {
+  const data = window._chessDatingData;
+
+  function playRomanceChime(good) {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    const notes = good ? [523.25, 659.25, 783.99, 1046.5] : [311.13, 277.18];
+    notes.forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.2, t + i * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.005, t + i * 0.09 + 0.3);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.3);
+    });
+  }
+
+  window.openPieceDate = function(r, c) {
+    const piece = bd[r][c];
+    if (!piece) return;
+    const key = r + "," + c;
+    const type = piece[1];
+    const persona = data.personas[type] || data.personas.P;
+    if (data.affection[key] === undefined) data.affection[key] = 20;
+
+    const old = document.getElementById("date-modal");
+    if (old) old.remove();
+
+    const modal = document.createElement("div");
+    modal.id = "date-modal";
+    modal.innerHTML = `
+      <div class="date-card">
+        <div class="date-header">
+          <span>💘 CHESS DATING SIM</span>
+          <div>❤️ <span id="aff-num">${data.affection[key]}</span>% <div class="affection-bar-bg"><div id="affection-fill" style="width:${data.affection[key]}%"></div></div></div>
+        </div>
+        <div class="date-portrait">${G[piece] || "♙"}</div>
+        <div class="date-name">${persona.name} ${piece[0] === "b" ? "(Enemy Romeo/Juliet)" : ""}</div>
+        <div class="date-speech" id="date-speech">"${persona.intro}"</div>
+        <div class="date-choices" id="date-choices"></div>
+        <button class="choice-btn" style="margin-top:12px;text-align:center;background:#111;border-color:#555;" onclick="document.getElementById('date-modal').remove()">👋 End Date & Return to Match</button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const choicesBox = document.getElementById("date-choices");
+    persona.options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn";
+      btn.textContent = opt.text;
+      btn.onclick = () => {
+        data.affection[key] = Math.max(0, Math.min(100, data.affection[key] + opt.delta));
+        document.getElementById("aff-num").textContent = data.affection[key];
+        document.getElementById("affection-fill").style.width = data.affection[key] + "%";
+        document.getElementById("date-speech").textContent = `"${opt.reply}"`;
+        playRomanceChime(opt.delta > 0);
+
+        if (data.affection[key] >= 100 && !data.soulmates[key]) {
+          data.soulmates[key] = true;
+          let coins = parseInt(localStorage.getItem("chess_coins") || "1000", 10) + 250;
+          localStorage.setItem("chess_coins", coins);
+          const bal = document.getElementById("coin-bal");
+          if (bal) bal.textContent = coins.toLocaleString();
+          document.getElementById("date-speech").innerHTML = `💖 <b>SOULMATES ACHIEVED! (+250 🪙)</b><br>"${opt.reply}"`;
+          explode(window.innerWidth / 2, window.innerHeight / 2, true);
+          render();
+        }
+      };
+      choicesBox.appendChild(btn);
+    });
+  };
+
+  // Add a sidebar "Date Selected Piece" button for easy trackpad access
+  const panel = document.getElementById("panel-body");
+  const hist = document.getElementById("history");
+  if (panel && hist && !document.getElementById("date-sidebar-btn")) {
+    const dBtn = document.createElement("button");
+    dBtn.id = "date-sidebar-btn";
+    dBtn.textContent = "💘 Date Selected Piece (or Right-Click)";
+    dBtn.style.cssText = "background:linear-gradient(135deg,#ff6b81,#c44569);color:#fff;border:none;padding:9px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;";
+    dBtn.onclick = () => {
+      if (sel && bd[sel[0]][sel[1]]) window.openPieceDate(sel[0], sel[1]);
+      else alert("Click any piece on the board first (or right-click any piece) to ask it out!");
+    };
+    panel.insertBefore(dBtn, hist);
+  }
+
+  // Attach right-click dating & draw Soulmate hearts
+  const dateRender = render;
+  render = function() {
+    dateRender.apply(this, arguments);
+    const sqs = document.querySelectorAll(".sq");
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const sq = sqs[r * 8 + c];
+        if (!sq) continue;
+        sq.oncontextmenu = (e) => {
+          e.preventDefault();
+          if (bd[r][c]) window.openPieceDate(r, c);
+        };
+        if (data.soulmates[r + "," + c] && bd[r][c]) {
+          const h = document.createElement("div");
+          h.className = "soulmate-heart";
+          h.textContent = "💖";
+          sq.appendChild(h);
+        }
+      }
+    }
+  };
+
+  // Keep affection & soulmate hearts attached when pieces move
+  const dateMv = mv;
+  mv = function(f, t) {
+    const fk = f[0] + "," + f[1];
+    const tk = t[0] + "," + t[1];
+    if (data.affection[fk] !== undefined) {
+      data.affection[tk] = data.affection[fk];
+      delete data.affection[fk];
+    }
+    if (data.soulmates[fk]) {
+      data.soulmates[tk] = true;
+      delete data.soulmates[fk];
+    }
+    dateMv.apply(this, arguments);
+  };
+
+  const dateReset = resetGame;
+  resetGame = function() {
+    data.affection = {};
+    data.soulmates = {};
+    dateReset.apply(this, arguments);
+  };
+})();
+</script>
+<style>
+  #family-box {
+    display: none;
+    background: linear-gradient(135deg, #3d1c3c, #1e1326);
+    border: 2px solid #feca57;
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: #fff;
+    font-size: 12px;
+    box-shadow: 0 0 15px rgba(254, 202, 87, 0.3);
+  }
+  .marry-btn {
+    width: 100%;
+    margin-top: 10px;
+    background: linear-gradient(90deg, #feca57, #ff6b81);
+    color: #111;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(254, 202, 87, 0.5);
+    animation: marryPulse 1s infinite alternate;
+  }
+  @keyframes marryPulse { from { transform: scale(1); } to { transform: scale(1.03); } }
+
+  .royal-heir-badge {
+    position: absolute; bottom: -4px; left: -4px; font-size: 15px; z-index: 26;
+    filter: drop-shadow(0 0 4px #feca57);
+    pointer-events: none;
+  }
+</style>
+
+<script>
+(function() {
+  let marriedToQueen = false;
+  let royalHeirs = {}; // Tracks heir squares "r,c" -> name
+  let heirCount = 0;
+
+  const HEIR_NAMES = ["Prince Magnus", "Princess Hikaru", "Prince Levy", "Princess Judit", "Prince Kasparov", "Princess Polgar"];
+
+  // Inject Royal Family Tracker into Sidebar
+  const panel = document.getElementById("panel-body");
+  const hist = document.getElementById("history");
+  if (panel && hist && !document.getElementById("family-box")) {
+    const fBox = document.createElement("div");
+    fBox.id = "family-box";
+    fBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;color:#feca57;">
+        <span>👨‍👩‍👧‍👦 ROYAL FAMILY DYNASTY</span>
+        <span id="heir-total">Heirs: 0</span>
+      </div>
+      <div id="family-roster" style="color:#ff9ff3;margin-top:4px;font-size:11px;">Married to Lady Victoria 👑</div>
+    `;
+    panel.insertBefore(fBox, hist);
+  }
+
+  function playWeddingBells() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    // Classic Wedding March Chimes (Here Comes the Bride)
+    const melody = [
+      [261.63, 0.35], [349.23, 0.25], [349.23, 0.25], [349.23, 0.6],
+      [261.63, 0.35], [392.00, 0.25], [329.63, 0.25], [349.23, 0.7]
+    ];
+    let cur = t;
+    melody.forEach(([freq, dur]) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(freq, cur);
+      g.gain.setValueAtTime(0.28, cur);
+      g.gain.exponentialRampToValueAtTime(0.005, cur + dur * 0.95);
+      o.connect(g); g.connect(AC.destination);
+      o.start(cur); o.stop(cur + dur);
+      cur += dur;
+    });
+  }
+
+  window.spawnRoyalHeir = function(qr, qc) {
+    // Look for empty squares adjacent to the Queen (or anywhere on White's side)
+    const spots = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const nr = qr + dr, nc = qc + dc;
+        if (inB(nr, nc) && !bd[nr][nc]) spots.push([nr, nc]);
+      }
+    }
+    if (!spots.length) {
+      for (let r = 6; r >= 2; r--) {
+        for (let c = 0; c < 8; c++) {
+          if (!bd[r][c]) { spots.push([r, c]); break; }
+        }
+        if (spots.length) break;
+      }
+    }
+
+    if (!spots.length) {
+      alert("The board is completely full! Capture an enemy piece first to make room for a Royal Heir!");
+      return;
+    }
+
+    const [hr, hc] = spots[Math.random() * spots.length | 0];
+    bd[hr][hc] = "wP";
+    const name = HEIR_NAMES[heirCount % HEIR_NAMES.length];
+    heirCount++;
+    royalHeirs[hr + "," + hc] = name;
+
+    // Award +500 Royal Family Coins
+    let coins = parseInt(localStorage.getItem("chess_coins") || "1000", 10) + 500;
+    localStorage.setItem("chess_coins", coins);
+    const bal = document.getElementById("coin-bal");
+    if (bal) bal.textContent = coins.toLocaleString();
+
+    const fBox = document.getElementById("family-box");
+    if (fBox) fBox.style.display = "block";
+    const totalEl = document.getElementById("heir-total");
+    if (totalEl) totalEl.textContent = `Heirs: ${heirCount}`;
+    const roster = document.getElementById("family-roster");
+    if (roster) roster.textContent = `👑 Queen Victoria + ${Object.values(royalHeirs).join(", ")}`;
+
+    playWeddingBells();
+    explode(window.innerWidth / 2, window.innerHeight / 2, true);
+
+    const banner = document.createElement("div");
+    banner.className = "combo-txt";
+    banner.style.color = "#feca57";
+    banner.style.textShadow = "0 0 16px #ff6b81, 0 3px 0 #2d142c";
+    banner.textContent = `👶 ROYAL HEIR BORN: ${name.toUpperCase()}! (+500🪙)`;
+    banner.style.left = "50%"; banner.style.top = "40%";
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 1500);
+
+    render();
+  };
+
+  // Hook into openPieceDate so when Queen reaches 100%, you can marry her & have a family!
+  const origOpenDate = window.openPieceDate;
+  window.openPieceDate = function(r, c) {
+    origOpenDate.apply(this, arguments);
+    const piece = bd[r][c];
+    const key = r + "," + c;
+    const data = window._chessDatingData;
+
+    if (piece === "wQ" && data && data.affection[key] >= 100) {
+      const card = document.querySelector(".date-card");
+      if (!card || document.getElementById("royal-family-btn")) return;
+
+      const btn = document.createElement("button");
+      btn.id = "royal-family-btn";
+      btn.className = "marry-btn";
+      btn.textContent = marriedToQueen
+        ? "👶 Have Another Royal Heir (+1 Pawn & +500🪙)"
+        : "💍 Marry Queen Victoria & Start a Family!";
+
+      btn.onclick = () => {
+        marriedToQueen = true;
+        window.spawnRoyalHeir(r, c);
+        btn.textContent = "👶 Have Another Royal Heir (+1 Pawn & +500🪙)";
+        const speech = document.getElementById("date-speech");
+        if (speech) speech.innerHTML = `👑 <b>WE ARE MARRIED!</b> Our royal dynasty will rule the 64 squares together! 💖`;
+      };
+      card.insertBefore(btn, card.lastElementChild);
+    }
+  };
+
+  // Draw baby crown badges on Royal Heir Pawns & track them when they move
+  const famRender = render;
+  render = function() {
+    famRender.apply(this, arguments);
+    const sqs = document.querySelectorAll(".sq");
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (royalHeirs[r + "," + c] && bd[r][c]) {
+          const sq = sqs[r * 8 + c];
+          if (sq) {
+            const b = document.createElement("div");
+            b.className = "royal-heir-badge";
+            b.textContent = "👶";
+            b.title = royalHeirs[r + "," + c];
+            sq.appendChild(b);
+          }
+        }
+      }
+    }
+  };
+
+  const famMv = mv;
+  mv = function(f, t) {
+    const fk = f[0] + "," + f[1], tk = t[0] + "," + t[1];
+    if (royalHeirs[fk]) {
+      royalHeirs[tk] = royalHeirs[fk];
+      delete royalHeirs[fk];
+    }
+    famMv.apply(this, arguments);
+  };
+
+  const famReset = resetGame;
+  resetGame = function() {
+    marriedToQueen = false;
+    royalHeirs = {};
+    heirCount = 0;
+    const fBox = document.getElementById("family-box");
+    if (fBox) fBox.style.display = "none";
+    famReset.apply(this, arguments);
+  };
+})();
+</script>
+<style>
+  #jojo-roster-box {
+    background: linear-gradient(145deg, #240b36, #140721);
+    border: 2px solid #e056fd; border-radius: 8px;
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    box-shadow: 0 0 16px rgba(224, 86, 253, 0.35);
+  }
+  .jojo-roster-title {
+    font-size: 11px; font-weight: 900; color: #e056fd;
+    display: flex; justify-content: space-between;
+  }
+  .stand-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .stand-btn {
+    background: #361352; color: #fff; border: 1px solid #be2edd;
+    padding: 6px 4px; border-radius: 5px; font-size: 11px; font-weight: 800;
+    cursor: pointer; transition: 0.15s;
+  }
+  .stand-btn:hover { background: #e056fd; color: #111; }
+
+  .stand-unit {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 36px; animation: standPulse 1.1s ease-in-out infinite alternate;
+  }
+  .stand-badge { position: absolute; top: -10px; right: -10px; font-size: 18px; }
+  @keyframes standPulse { from { transform: translateY(0) scale(1); } to { transform: translateY(-3px) scale(1.08); } }
+
+  /* Full-Screen DIO vs. Jotaro & The Gang Movie Theater */
+  #dio-movie-overlay {
+    position: fixed; inset: 0; z-index: 10100;
+    background: radial-gradient(circle at center, #2c0703 0%, #07030d 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; font-family: 'Segoe UI', Impact, sans-serif; overflow: hidden;
+  }
+  .movie-bars {
+    position: absolute; left: 0; width: 100%; height: 55px; background: #000; z-index: 10105;
+    border-bottom: 2px solid #feca57;
+  }
+  .movie-bars.bottom { bottom: 0; border-bottom: none; border-top: 2px solid #feca57; }
+  .movie-bars.top { top: 0; }
+
+  #movie-arena {
+    position: relative; width: 760px; max-width: 95vw; height: 320px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px; z-index: 10102;
+  }
+  .fighter-group {
+    display: flex; align-items: center; gap: 10px; font-size: 74px;
+    transition: transform 0.4s cubic-bezier(.17,.89,.32,1.49);
+    filter: drop-shadow(0 0 20px #00f2fe);
+  }
+  .dio-boss {
+    font-size: 92px; filter: drop-shadow(0 0 28px #feca57);
+    transition: transform 0.4s cubic-bezier(.17,.89,.32,1.49);
+  }
+  #movie-clash-center {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: 48px; font-weight: 900; font-style: italic; text-align: center;
+    color: #feca57; text-shadow: 0 0 25px #ff4757, 0 4px 0 #000;
+    z-index: 10104; pointer-events: none;
+  }
+  #movie-subtitle {
+    position: relative; z-index: 10106; margin-top: 12px;
+    background: rgba(0,0,0,0.85); border: 2px solid #feca57;
+    padding: 10px 26px; border-radius: 8px; font-size: 22px; font-weight: 900;
+    color: #fff; text-align: center; max-width: 85vw;
+  }
+  #movie-skip {
+    position: absolute; top: 68px; right: 24px; z-index: 10110;
+    background: #feca57; color: #111; border: none; padding: 8px 16px;
+    border-radius: 50px; font-weight: 900; cursor: pointer;
+  }
+</style>
+
+<script>
+window._jojoMovieData = {
+  timers: [],
+  meta: {
+    wD: { main: "🧛", stand: "⏱️", glow: "#feca57", name: "DIO & The World", jp: "ザ・ワールド！！ ロードローラーだッ！！" },
+    wG: { main: "🐞", stand: "✨", glow: "#00f2fe", name: "Giorno GER", jp: "これが… レクイエムだ！" },
+    wC: { main: "💎", stand: "🔨", glow: "#ff6b81", name: "Josuke & Crazy Diamond", jp: "ドラララララララーッ！！" },
+    wY: { main: "💣", stand: "🐱", glow: "#ff4757", name: "Kira & Killer Queen", jp: "キラークイーンはすでに触っている！" }
+  }
+};
+
+G.wD = "🧛"; V.D = 95;
+G.wG = "🐞"; V.G = 98;
+G.wC = "💎"; V.C = 85;
+G.wY = "💣"; V.Y = 88;
+</script>
+<script>
+(function() {
+  const mData = window._jojoMovieData;
+
+  window.speakAnimeJP = function(text, pitch = 0.9, rate = 1.1) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const voices = window.speechSynthesis.getVoices();
+    const jp = voices.find(v => v.lang.toLowerCase().startsWith("ja")) || null;
+    const u = new SpeechSynthesisUtterance(text);
+    if (jp) { u.voice = jp; u.lang = "ja-JP"; } else { u.lang = "ja-JP"; }
+    u.volume = 1.0; u.pitch = pitch; u.rate = rate;
+    window.speechSynthesis.speak(u);
+  };
+
+  window.closeDioMovie = function() {
+    mData.timers.forEach(clearTimeout);
+    mData.timers = [];
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    document.body.classList.remove("jojo-invert");
+    const el = document.getElementById("dio-movie-overlay");
+    if (el) el.remove();
+    render();
+  };
+
+  window.playDioVsGangMovie = function() {
+    window.closeDioMovie();
+
+    const ov = document.createElement("div");
+    ov.id = "dio-movie-overlay";
+    ov.innerHTML = `
+      <div class="movie-bars top"></div>
+      <button id="movie-skip" onclick="closeDioMovie()">⏭️ Skip Movie</button>
+      <div id="movie-arena">
+        <div class="fighter-group" id="gang-team">🧢 💎 🐞</div>
+        <div id="movie-clash-center"></div>
+        <div class="dio-boss" id="dio-boss-char">🧛</div>
+      </div>
+      <div id="movie-subtitle">"HO... MUKATTE KURU NO KA?! (Oh? You're approaching me?!)"</div>
+      <div class="movie-bars bottom"></div>
+    `;
+    document.body.appendChild(ov);
+
+    const gang = document.getElementById("gang-team");
+    const dio = document.getElementById("dio-boss-char");
+    const clash = document.getElementById("movie-clash-center");
+    const sub = document.getElementById("movie-subtitle");
+
+    window.speakAnimeJP("ほう……向かってくるのか？ 逃げずにこのDIOに近づいてくるのか！", 0.72, 1.0);
+
+    mData.timers.push(setTimeout(() => {
+      gang.style.transform = "translateX(65px) scale(1.12)";
+      sub.textContent = `JOTARO: "I can't checkmate the life out of you without getting closer!"`;
+      window.speakAnimeJP("近づかなきゃてめーをブチのめせないんでな！", 0.82, 1.05);
+    }, 4500));
+
+    mData.timers.push(setTimeout(() => {
+      gang.style.transform = "translateX(120px) scale(1.2)";
+      dio.style.transform = "translateX(-120px) scale(1.2)";
+      clash.innerHTML = "👊 ORA ORA vs MUDA MUDA 👊";
+      sub.textContent = "STAR PLATINUM, CRAZY DIAMOND & GOLD EXPERIENCE UNLEASH A BARRAGE!!";
+      window.speakAnimeJP("オラオラオラオラオラーッ！！ 無駄無駄無駄無駄ァ！！", 1.25, 1.35);
+
+      for (let i = 0; i < 10; i++) {
+        mData.timers.push(setTimeout(() => {
+          explode(window.innerWidth / 2 + (Math.random() - 0.5) * 180, window.innerHeight / 2, i % 3 === 0);
+        }, i * 350));
+      }
+    }, 9000));
+
+    mData.timers.push(setTimeout(() => {
+      document.body.classList.add("jojo-invert");
+      setTimeout(() => document.body.classList.remove("jojo-invert"), 400);
+      dio.innerHTML = "🚜🧛";
+      dio.style.transform = "translate(-140px, -25px) scale(1.35)";
+      clash.innerHTML = "💥 ROAD ROLLER DA!! 💥";
+      sub.textContent = `DIO: "ROADA ROLLA DA!! WRYYYYYYYYYY!!"`;
+      window.speakAnimeJP("ロードローラーだッ！！ ウリイイイイイイヤァァァッ！！", 1.15, 1.25);
+      explode(window.innerWidth / 2, window.innerHeight / 2, true);
+    }, 13500));
+
+    mData.timers.push(setTimeout(() => {
+      dio.innerHTML = "💥🧛💥";
+      dio.style.transform = "translateX(180px) rotate(45deg) scale(0.7)";
+      gang.style.transform = "translateX(80px) scale(1.25)";
+      clash.innerHTML = "⭐ YARE YARE DAZE... ⭐";
+      sub.textContent = "THE GANG SHATTERS THE ROAD ROLLER — DIO IS BLASTED OFF THE BOARD!";
+      window.speakAnimeJP("やれやれだぜ…… てめーは俺を怒らせた。", 0.75, 0.95);
+      explode(window.innerWidth * 0.7, window.innerHeight / 2, true);
+    }, 18000));
+
+    mData.timers.push(setTimeout(() => {
+      window.closeDioMovie();
+    }, 22000));
+  };
+
+  window.awakenStandUser = function(code) {
+    if (go) return;
+    const info = mData.meta[code];
+    if (!info) return;
+
+    let pos = null;
+    if (sel && bd[sel[0]][sel[1]]?.[0] === "w") {
+      pos = sel;
+    } else {
+      for (let r = 7; r >= 0; r--) {
+        for (let c = 0; c < 8; c++) {
+          if (bd[r][c] === "wP" || bd[r][c] === "wN" || bd[r][c] === "wB") { pos = [r, c]; break; }
+        }
+        if (pos) break;
+      }
+    }
+    if (!pos) { alert("Select one of your White pieces first!"); return; }
+
+    bd[pos[0]][pos[1]] = code;
+    sel = null; lm = [];
+
+    if (code === "wD") {
+      window.playDioVsGangMovie();
+      return;
+    }
+
+    window.speakAnimeJP(info.jp, 1.1, 1.15);
+    explode(window.innerWidth / 2, window.innerHeight / 2, true);
+    const st = document.getElementById("status");
+    if (st) st.innerHTML = `<span style="color:${info.glow}">${info.main} ${info.name} Awakened!</span>`;
+    render();
+  };
+})();
+</script>
+<script>
+(function() {
+  const mData = window._jojoMovieData;
+
+  const panel = document.getElementById("panel-body");
+  const hist = document.getElementById("history");
+  if (panel && hist && !document.getElementById("jojo-roster-box")) {
+    const box = document.createElement("div");
+    box.id = "jojo-roster-box";
+    box.innerHTML = `
+      <div class="jojo-roster-title">
+        <span>🏹 JOJO ROSTER & MOVIE</span>
+        <span style="cursor:pointer;color:#feca57;" onclick="playDioVsGangMovie()">🎬 Play Movie</span>
+      </div>
+      <div class="stand-grid">
+        <button class="stand-btn" onclick="awakenStandUser('wD')">🧛 DIO + Movie (D)</button>
+        <button class="stand-btn" onclick="awakenStandUser('wG')">🐞 Giorno GER (G)</button>
+        <button class="stand-btn" onclick="awakenStandUser('wC')">💎 Josuke (K)</button>
+        <button class="stand-btn" onclick="awakenStandUser('wY')">💣 Kira (Y)</button>
+      </div>
+    `;
+    panel.insertBefore(box, hist);
+  }
+
+  const rosterPMv = pMv;
+  pMv = function(b, r, c) {
+    const p = b[r][c];
+    if (!mData.meta[p]) return rosterPMv.apply(this, arguments);
+
+    const moves = [];
+    const slide = (dirs) => {
+      for (let [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inB(nr, nc)) {
+          if (!b[nr][nc]) moves.push([nr, nc]);
+          else { if (b[nr][nc][0] === "b") moves.push([nr, nc]); break; }
+          nr += dr; nc += dc;
+        }
+      }
+    };
+    const jump = () => {
+      for (let [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        let nr = r + dr, nc = c + dc;
+        if (inB(nr, nc) && b[nr][nc]?.[0] !== "w") moves.push([nr, nc]);
+      }
+    };
+
+    if (p === "wD" || p === "wG") {
+      slide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+      jump();
+    } else if (p === "wC") {
+      slide([[-1,0],[1,0],[0,-1],[0,1]]);
+      jump();
+    } else if (p === "wY") {
+      slide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if ((dr || dc) && inB(r + dr, c + dc) && b[r + dr][c + dc]?.[0] !== "w") moves.push([r + dr, c + dc]);
+        }
+      }
+    }
+    return moves;
+  };
+
+  const rosterMv = mv;
+  mv = function(f, t) {
+    const r1 = f[0], c1 = f[1], r2 = t[0], c2 = t[1];
+    const attacker = bd[r1][c1];
+    const victim = bd[r2][c2];
+
+    if (victim === "wG" && attacker && attacker[0] === "b") {
+      window.speakAnimeJP("無駄だ！ 真実に到達することは決してない！", 1.0, 1.15);
+      bd[r1][c1] = null;
+      sel = null; lm = []; tn = "w";
+      explode(window.innerWidth / 2, window.innerHeight / 2, true);
+      render();
+      return;
+    }
+
+    rosterMv.apply(this, arguments);
+
+    if (attacker === "wY" && victim) {
+      setTimeout(() => {
+        window.speakAnimeJP("キラークイーン・バイツァ・ダスト！！", 0.9, 1.15);
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r2 + dr, nc = c2 + dc;
+            if (inB(nr, nc) && bd[nr][nc]?.[0] === "b" && bd[nr][nc] !== "bK") bd[nr][nc] = null;
+          }
+        }
+        explode(window.innerWidth / 2, window.innerHeight / 2, true);
+        updateEval(); render();
+      }, 240);
+    }
+
+    if (attacker === "wC" && victim) {
+      setTimeout(() => {
+        window.speakAnimeJP("ドララララララーッ！！ 直してやるぜ！", 1.2, 1.3);
+        for (let c = 0; c < 8; c++) { if (!bd[7][c]) { bd[7][c] = "wN"; break; } }
+        updateEval(); render();
+      }, 240);
+    }
+
+    if (attacker === "wD" && victim && !go) {
+      setTimeout(() => {
+        window.speakAnimeJP("無駄無駄無駄無駄ァ！！ 時よ止まれ！", 0.75, 1.25);
+        tn = "w";
+        render();
+      }, 240);
+    }
+  };
+
+  const rosterRender = render;
+  render = function() {
+    rosterRender.apply(this, arguments);
+    const sqs = document.querySelectorAll(".sq");
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const info = mData.meta[bd[r][c]];
+        if (info) {
+          const pc = sqs[r * 8 + c]?.querySelector(".pc");
+          if (pc) pc.innerHTML = `<span class="stand-unit" style="filter:drop-shadow(0 0 10px ${info.glow});">${info.main}<span class="stand-badge">${info.stand}</span></span>`;
+        }
+      }
+    }
+  };
+
+  document.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === "d") window.awakenStandUser("wD");
+    else if (k === "g") window.awakenStandUser("wG");
+    else if (k === "k") window.awakenStandUser("wC");
+    else if (k === "y") window.awakenStandUser("wY");
+  });
+})();
+</script>
+<style>
+  #titan-btn {
+    background: linear-gradient(135deg, #4b1d1d, #8c2f00);
+    color: #feca57;
+    border: 2px solid #ff9f43;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(255, 159, 67, 0.45);
+    transition: 0.15s;
+  }
+  #titan-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 26px #feca57;
+  }
+
+  /* Yellow Titan Transformation Lightning Flash */
+  .titan-lightning {
+    position: fixed; inset: 0; z-index: 10120; pointer-events: none;
+    background: radial-gradient(circle, rgba(254, 202, 87, 0.95) 0%, rgba(255, 159, 67, 0.7) 50%, rgba(0,0,0,0.9) 100%);
+    animation: titanBolt 0.65s ease-out forwards;
+  }
+  @keyframes titanBolt {
+    0% { opacity: 1; filter: brightness(2); }
+    40% { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
+
+  /* Founding Titan King Aura */
+  .founding-titan-unit {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0 12px #feca57) drop-shadow(0 0 22px #ff4757);
+    animation: titanLoom 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes titanLoom {
+    from { transform: scale(1.05) translateY(0); }
+    to { transform: scale(1.18) translateY(-4px); }
+  }
+
+  /* Marching Wall Titan Steam */
+  .rumble-dust {
+    position: fixed; font-size: 34px; pointer-events: none; z-index: 10115;
+    animation: dustRise 1.1s ease-out forwards;
+  }
+  @keyframes dustRise {
+    0% { transform: translateY(0) scale(0.6); opacity: 0.95; }
+    100% { transform: translateY(-65px) scale(1.6); opacity: 0; }
+  }
+</style>
+
+<script>
+(function() {
+  let isFoundingTitan = false;
+
+  // Custom Founding Titan Skeletal Ribcage & Glowing Eyes SVG
+  const FOUNDING_TITAN_SVG = `
+    <div class="founding-titan-unit" title="Founding Titan">
+      <svg viewBox="0 0 64 64" width="52" height="52">
+        <!-- Towering Ribcage Arches -->
+        <path d="M8 58 Q8 14 32 10 Q56 14 56 58" fill="none" stroke="#f5f6fa" stroke-width="3" stroke-dasharray="5 3"/>
+        <path d="M14 58 Q14 22 32 18 Q50 22 50 58" fill="none" stroke="#dcdde1" stroke-width="2.5" stroke-dasharray="4 3"/>
+        <!-- Central Spine -->
+        <line x1="32" y1="8" x2="32" y2="58" stroke="#feca57" stroke-width="3.5"/>
+        <!-- Titan Skull & Glowing Eyes -->
+        <path d="M23 16 L41 16 L38 30 L26 30 Z" fill="#f5f6fa" stroke="#2f3640" stroke-width="1.5"/>
+        <circle cx="28" cy="22" r="2.5" fill="#ff3f34"/>
+        <circle cx="36" cy="22" r="2.5" fill="#ff3f34"/>
+        <!-- Crown Aura -->
+        <polygon points="24,10 28,4 32,9 36,4 40,10" fill="#feca57"/>
+      </svg>
+    </div>
+  `;
+
+  function playRumblingHorn() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+
+    // Deep Seismic Earth Tremor + War Horn
+    const horn = AC.createOscillator(), g = AC.createGain();
+    horn.type = "sawtooth";
+    horn.frequency.setValueAtTime(65.41, t); // Low C2 war horn
+    horn.frequency.linearRampToValueAtTime(58.27, t + 1.1);
+
+    const lp = AC.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(320, t);
+
+    g.gain.setValueAtTime(0.01, t);
+    g.gain.linearRampToValueAtTime(0.65, t + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.005, t + 1.25);
+
+    horn.connect(lp); lp.connect(g); g.connect(AC.destination);
+    horn.start(t); horn.stop(t + 1.25);
+  }
+
+  window.transformFoundingTitan = function() {
+    if (go || isFoundingTitan) return;
+    isFoundingTitan = true;
+
+    // Yellow Lightning Strike Flash
+    const bolt = document.createElement("div");
+    bolt.className = "titan-lightning";
+    document.body.appendChild(bolt);
+    setTimeout(() => bolt.remove(), 680);
+
+    playRumblingHorn();
+    explode(window.innerWidth / 2, window.innerHeight / 2, true);
+
+    const banner = document.createElement("div");
+    banner.className = "combo-txt";
+    banner.style.fontSize = "36px";
+    banner.style.color = "#feca57";
+    banner.style.textShadow = "0 0 20px #ff3f34, 0 4px 0 #1e1e1e";
+    banner.textContent = "⚡ FOUNDING TITAN AWAKENED: THE RUMBLING BEGINS! ⚡";
+    banner.style.left = "50%"; banner.style.top = "38%";
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 1800);
+
+    const btn = document.getElementById("titan-btn");
+    if (btn) {
+      btn.textContent = "🦴 FOUNDING TITAN ACTIVE (THE RUMBLING)";
+      btn.style.background = "linear-gradient(135deg, #feca57, #ff3f34)";
+      btn.style.color = "#111";
+    }
+
+    const st = document.getElementById("status");
+    if (st) st.innerHTML = `<span style="color:#feca57">🦴 FOUNDING TITAN: Move King to trample pieces ahead!</span>`;
+    render();
+  };
+
+  // Inject Founding Titan Button into Sidebar
+  const panel = document.getElementById("panel-body");
+  const hist = document.getElementById("history");
+  if (panel && hist && !document.getElementById("titan-btn")) {
+    const tBtn = document.createElement("button");
+    tBtn.id = "titan-btn";
+    tBtn.textContent = "⚡ Founding Titan Transform (R)";
+    tBtn.onclick = window.transformFoundingTitan;
+    panel.insertBefore(tBtn, hist);
+  }
+
+  // Expand White King movement to 2-square Titan stride when transformed
+  const titanPMv = pMv;
+  pMv = function(b, r, c) {
+    if (isFoundingTitan && b[r][c] === "wK") {
+      const moves = [];
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          if ((dr || dc) && inB(r + dr, c + dc) && b[r + dr][c + dc]?.[0] !== "w") {
+            moves.push([r + dr, c + dc]);
+          }
+        }
+      }
+      return moves;
+    }
+    return titanPMv.apply(this, arguments);
+  };
+
+  // Whenever Founding Titan King moves, Wall Titans march forward and trample enemy non-King pieces!
+  const titanMv = mv;
+  mv = function(f, t) {
+    const piece = bd[f[0]][f[1]];
+    const isTitanMove = isFoundingTitan && piece === "wK";
+
+    titanMv.apply(this, arguments);
+
+    if (isTitanMove && !go) {
+      setTimeout(() => {
+        playRumblingHorn();
+        const [kr, kc] = t;
+        let trampled = 0;
+
+        // Wall Titans march up the 3 columns in front of the Founding Titan
+        for (let dc = -1; dc <= 1; dc++) {
+          const col = kc + dc;
+          if (!inB(kr, col)) continue;
+          for (let row = kr - 1; row >= 0; row--) {
+            const target = bd[row][col];
+            if (target && target[0] === "b" && target !== "bK") {
+              bd[row][col] = null;
+              trampled++;
+            }
+          }
+        }
+
+        // Spawn Wall Titan & Steam visual effects
+        const sqs = document.querySelectorAll(".sq");
+        const kSq = sqs[kr * 8 + kc];
+        if (kSq) {
+          const rc = kSq.getBoundingClientRect();
+          for (let i = 0; i < 6; i++) {
+            const dust = document.createElement("div");
+            dust.className = "rumble-dust";
+            dust.textContent = i % 2 === 0 ? "🗿" : "💨";
+            dust.style.left = (rc.left + (Math.random() - 0.5) * 140) + "px";
+            dust.style.top = (rc.top - 20 - Math.random() * 60) + "px";
+            document.body.appendChild(dust);
+            setTimeout(() => dust.remove(), 1150);
+          }
+        }
+
+        if (trampled > 0) {
+          explode(window.innerWidth / 2, window.innerHeight / 2, true);
+          updateEval();
+          render();
+        }
+      }, 240);
+    }
+  };
+
+  // Render Founding Titan Skeletal SVG on White King
+  const titanRender = render;
+  render = function() {
+    titanRender.apply(this, arguments);
+    if (!isFoundingTitan) return;
+    const sqs = document.querySelectorAll(".sq");
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (bd[r][c] === "wK") {
+          const pc = sqs[r * 8 + c]?.querySelector(".pc");
+          if (pc) pc.innerHTML = FOUNDING_TITAN_SVG;
+        }
+      }
+    }
+  };
+
+  const titanReset = resetGame;
+  resetGame = function() {
+    isFoundingTitan = false;
+    const btn = document.getElementById("titan-btn");
+    if (btn) {
+      btn.textContent = "⚡ Founding Titan Transform (R)";
+      btn.style.background = "linear-gradient(135deg, #4b1d1d, #8c2f00)";
+      btn.style.color = "#feca57";
+    }
+    titanReset.apply(this, arguments);
+  };
+
+  // Press "R" anytime to trigger Founding Titan transformation
+  document.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "r") window.transformFoundingTitan();
+  });
+})();
+</script>
+<style>
+  .defect-banner {
+    position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%);
+    z-index: 10130; pointer-events: none;
+    background: linear-gradient(135deg, #ff6b81, #c44569);
+    color: #fff; border: 3px solid #fff; padding: 12px 26px;
+    border-radius: 50px; font-size: 24px; font-weight: 900;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 25px #ff6b81;
+    animation: defectPop 1.4s cubic-bezier(.17,.89,.32,1.49) forwards;
+    white-space: nowrap;
+  }
+  @keyframes defectPop {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.4); }
+    20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    85% { opacity: 1; transform: translate(-50%, -65%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -85%) scale(0.9); }
+  }
+</style>
+
+<script>
+(function() {
+  const SEDUCTION_LINES = {
+    P: {
+      title: "Enemy Pawn (Tired & Underpaid)",
+      quote: "The Black King literally uses me as a human shield... why are you winking at me?",
+      lines: [
+        { text: "🌹 'Join my side—I'll actually protect you and promote you to Queen!'", win: true, reply: "WAIT REALLY?! Screw the Black King, I'm defecting to White right now!! 💖" },
+        { text: "🪙 'I'll pay you 100 Chess Coins to switch teams.'", win: true, reply: "Sold!! Pleasure doing business with you, boss! 🤝" },
+        { text: "🧱 'Come stand in front of my Rook for me.'", win: false, reply: "Ugh, you're just as bad as my current boss!" }
+      ]
+    },
+    N: {
+      title: "Enemy Knight (Hopeless Romantic)",
+      quote: "*Neighs dramatically* I was about to fork your Rook, unless...",
+      lines: [
+        { text: "🐴 'Forget the fork—come gallop on the bright side of the board with me!'", win: true, reply: "My heart just jumped in an L-shape!! I'm yours forever!! 💕" },
+        { text: "🥕 'I've got premium golden apples on my back rank.'", win: true, reply: "*Trots over immediately* Say no more, partner!" },
+        { text: "📐 'Horses aren't even that cool.'", win: false, reply: "Take that back!! Prepare to get forked!" }
+      ]
+    },
+    B: {
+      title: "Enemy Bishop (Dramatic Sniper)",
+      quote: "I have been watching you from across the long diagonal...",
+      lines: [
+        { text: "✨ 'Our destinies are aligned on this diagonal—switch sides!'", win: true, reply: "How poetic!! I renounce the dark army and pledge my diagonal to you! 💘" },
+        { text: "🍷 'Your current team doesn't appreciate your tactical vision.'", win: true, reply: "You truly understand me! Switching teams immediately!" },
+        { text: "⬛ 'You're stuck on one color forever.'", win: false, reply: "How rude!! I shall snipe your Pawns for that!" }
+      ]
+    },
+    R: {
+      title: "Enemy Rook (Lonely Tower)",
+      quote: "I've been stuck in the corner all game... what do you want?",
+      lines: [
+        { text: "💪 'Come to my side—I'll put you on an open file and never sacrifice you!'", win: true, reply: "NO SACRIFICES?! *Sheds a single stone tear* I'M JOINING YOUR ARMY!! 🏰💖" },
+        { text: "👑 'You deserve a real commander who knows endgame theory.'", win: true, reply: "Finally, some respect! Sliding over to White!" },
+        { text: "🗣️ 'Levy Rozman wants to meet you.'", win: false, reply: "KEEP HIM AWAY FROM ME!! *Slams castle gate*" }
+      ]
+    }
+  };
+
+  function playCharmSuccess() {
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.24, t + i * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.005, t + i * 0.08 + 0.3);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.3);
+    });
+  }
+
+  function showDefectBanner(msg) {
+    const b = document.createElement("div");
+    b.className = "defect-banner";
+    b.textContent = msg;
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 1450);
+  }
+
+  // Override openPieceDate so right-clicking Enemy Pieces lets you seduce & recruit them!
+  const prevOpenDate = window.openPieceDate;
+  window.openPieceDate = function(r, c) {
+    const piece = bd[r][c];
+    if (!piece) return;
+
+    // If it's a White piece, run the normal friendly dating sim
+    if (piece[0] === "w") {
+      if (prevOpenDate) prevOpenDate.apply(this, arguments);
+      return;
+    }
+
+    // Cannot seduce the Enemy King
+    if (piece === "bK") {
+      showDefectBanner("👑 The Enemy King refuses to betray himself!");
+      return;
+    }
+
+    const old = document.getElementById("date-modal");
+    if (old) old.remove();
+
+    // Special rejection for the Black Queen ("because the queen is stupid or smth")
+    if (piece === "bQ") {
+      const qModal = document.createElement("div");
+      qModal.id = "date-modal";
+      qModal.innerHTML = `
+        <div class="date-card" style="border-color:#a4b0be;">
+          <div class="date-header"><span>🚫 SEDUCTION IMPOSSIBLE</span><span>🧠 IQ: -5</span></div>
+          <div class="date-portrait">♛</div>
+          <div class="date-name">Enemy Queen (Clueless)</div>
+          <div class="date-speech">"Duhhh... what's a seduction? Is that a type of sandwich? Sorry, I'm too busy staring at a blank square to switch teams! 🤪"</div>
+          <button class="choice-btn" style="text-align:center;background:#111;" onclick="document.getElementById('date-modal').remove()">🤦 Give Up (She's Too Dense)</button>
+        </div>
+      `;
+      document.body.appendChild(qModal);
+      return;
+    }
+
+    // Seduce Enemy Pawn, Knight, Bishop, or Rook!
+    const type = piece[1];
+    const data = SEDUCTION_LINES[type] || SEDUCTION_LINES.P;
+
+    const modal = document.createElement("div");
+    modal.id = "date-modal";
+    modal.innerHTML = `
+      <div class="date-card">
+        <div class="date-header"><span>💘 SEDUCE ENEMY PIECE</span><span>RECRUIT TO WHITE</span></div>
+        <div class="date-portrait">${G[piece]}</div>
+        <div class="date-name">${data.title}</div>
+        <div class="date-speech" id="seduce-speech">"${data.quote}"</div>
+        <div class="date-choices" id="seduce-choices"></div>
+        <button class="choice-btn" style="margin-top:12px;text-align:center;background:#111;border-color:#555;" onclick="document.getElementById('date-modal').remove()">Cancel</button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const box = document.getElementById("seduce-choices");
+    data.lines.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn";
+      btn.textContent = opt.text;
+      btn.onclick = () => {
+        const speech = document.getElementById("seduce-speech");
+        if (opt.win) {
+          // Convert Black piece ("bP", "bN", "bB", "bR") into White piece ("wP", "wN", "wB", "wR")!
+          bd[r][c] = "w" + type;
+          playCharmSuccess();
+          explode(window.innerWidth / 2, window.innerHeight / 2, true);
+          speech.innerHTML = `💖 <b>SEDUCTION SUCCESS! DEFECTED TO YOUR ARMY!</b><br>"${opt.reply}"`;
+          box.innerHTML = "";
+          showDefectBanner(`💘 ENEMY ${type === "P" ? "PAWN" : type === "N" ? "KNIGHT" : type === "B" ? "BISHOP" : "ROOK"} JOINED YOUR SIDE!`);
+          updateEval();
+          render();
+          setTimeout(() => modal.remove(), 1400);
+        } else {
+          speech.textContent = `"${opt.reply}"`;
+        }
+      };
+      box.appendChild(btn);
+    });
+  };
+})();
+</script>
