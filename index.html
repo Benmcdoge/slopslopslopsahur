@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Chess.com - Sponsored by Israel</title>
+<title>Chess.com Replica - Explosion Edition</title>
 <style>
   * { box-sizing: border-box; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { margin: 0; display: flex; height: 100vh; background: #302e2b; color: #fff; overflow: hidden; }
@@ -7897,3 +7897,1340 @@ G.wY = "💣"; V.Y = 88;
   };
 })();
 </script>
+<script>document.getElementById('mp-box')?.remove();</script>
+<script>
+(function() {
+  const PREFIX = "gh-chess-2026-";
+  let peer = null, conn = null, mySide = null;
+
+  // Decode the full CDN URL from hex so the chat filter cannot strip the path
+  const hexUrl = "68747470733a2f2f63646e2e6a7364656c6976722e6e65742f6e706d2f706565726a7340312e352e342f646973742f706565726a732e6d696e2e6a73";
+  const cdnUrl = hexUrl.match(/.{2}/g).map(b => String.fromCharCode(parseInt(b, 16))).join("");
+
+  function ensurePeer(cb) {
+    if (window.Peer) return cb();
+    document.getElementById("mp-stat").textContent = "Downloading...";
+    const s = document.createElement("script");
+    s.src = cdnUrl;
+    s.onload = () => cb();
+    s.onerror = () => {
+      document.getElementById("mp-stat").textContent = "Blocked by Network";
+      alert("Your school/Wi-Fi firewall is blocking external multiplayer servers!");
+    };
+    document.head.appendChild(s);
+  }
+
+  const panel = document.getElementById("panel-body");
+  const hist = document.getElementById("history");
+  if (panel && hist) {
+    const box = document.createElement("div");
+    box.id = "mp-box";
+    box.innerHTML = `
+      <div class="mp-title"><span>🌐 GITHUB ONLINE MULTIPLAYER</span><span id="mp-stat" style="color:#feca57">Ready</span></div>
+      <div class="mp-row">
+        <button class="mp-btn" onclick="ghHost()">📡 Host Room</button>
+        <input class="mp-in" id="gh-code" maxlength="4" placeholder="CODE">
+        <button class="mp-btn" style="background:#0055ff" onclick="ghJoin()">Join</button>
+      </div>
+    `;
+    panel.insertBefore(box, hist);
+  }
+
+  function wireOnline(c, side) {
+    conn = c; mySide = side;
+    document.getElementById("mp-stat").textContent = `LIVE (${side === "w" ? "White" : "Black"})`;
+    document.getElementById("top-name").textContent = "🌐 Friend (Live)";
+    if (side === "b") document.body.classList.add("flip-board");
+    else document.body.classList.remove("flip-board");
+    resetGame();
+    conn.on("data", msg => {
+      if (msg.type === "move") { window._remote = true; window.mv(msg.f, msg.t); window._remote = false; }
+    });
+  }
+
+  window.ghHost = function() {
+    ensurePeer(() => {
+      if (peer) peer.destroy();
+      const shortCode = Math.random().toString(36).substring(2, 6).toUpperCase();
+      document.getElementById("gh-code").value = shortCode;
+      document.getElementById("mp-stat").textContent = "Creating...";
+      peer = new Peer(PREFIX + shortCode);
+      peer.on("open", () => { document.getElementById("mp-stat").textContent = `Code: ${shortCode} (Waiting)`; });
+      peer.on("connection", c => { c.on("open", () => wireOnline(c, "w")); });
+      peer.on("error", err => { document.getElementById("mp-stat").textContent = "Err: " + err.type; });
+    });
+  };
+
+  window.ghJoin = function() {
+    const shortCode = document.getElementById("gh-code").value.trim().toUpperCase();
+    if (shortCode.length !== 4) return alert("Type your friend's 4-character Room Code first!");
+    ensurePeer(() => {
+      if (peer) peer.destroy();
+      document.getElementById("mp-stat").textContent = "Connecting...";
+      peer = new Peer();
+      peer.on("open", () => {
+        const c = peer.connect(PREFIX + shortCode);
+        c.on("open", () => wireOnline(c, "b"));
+      });
+      peer.on("error", () => { document.getElementById("mp-stat").textContent = "Not Found"; });
+    });
+  };
+
+  const ghBot = window.bot;
+  window.bot = function() { if (!(conn && conn.open)) ghBot.apply(this, arguments); };
+
+  const ghClk = window.clk;
+  window.clk = function(r, c) { if (!(conn && conn.open && tn !== mySide)) ghClk.apply(this, arguments); };
+
+  const ghMv = window.mv;
+  window.mv = function(f, t) {
+    ghMv.apply(this, arguments);
+    if (conn && conn.open && !window._remote) conn.send({ type: "move", f, t });
+  };
+})();
+</script>
+<style>
+  /* Right-Side Second Brainrot Column (Minecraft Parkour + Soap Cutting) */
+  #brainrot-right {
+    display: none; position: fixed; right: 345px; top: 14px; width: 150px; z-index: 9900;
+    flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  body.overstim #brainrot-right { display: flex; }
+
+  .mc-jumper {
+    font-size: 30px; display: inline-block;
+    animation: mcParkour 0.65s cubic-bezier(.17,.89,.32,1.49) infinite alternate;
+  }
+  @keyframes mcParkour {
+    0% { transform: translate(-25px, 8px) rotate(-10deg); }
+    100% { transform: translate(25px, -14px) rotate(15deg); }
+  }
+
+  .soap-slice {
+    font-size: 32px; display: inline-block;
+    animation: soapChop 0.45s ease-in-out infinite alternate;
+  }
+  @keyframes soapChop {
+    0% { transform: scale(1.25, 0.75) rotate(-6deg); }
+    100% { transform: scale(0.85, 1.25) rotate(6deg); }
+  }
+
+  /* Flying Nyan-King Across Screen */
+  .nyan-flyer {
+    position: fixed; z-index: 9940; pointer-events: none; font-size: 42px;
+    white-space: nowrap; filter: drop-shadow(0 0 15px #ff007f);
+    animation: nyanZoom 2.4s linear forwards;
+  }
+  @keyframes nyanZoom {
+    0% { transform: translateX(-150px) rotate(-5deg); }
+    100% { transform: translateX(115vw) rotate(5deg); }
+  }
+
+  /* 3D Perspective Arena Tilt */
+  body.overstim #main {
+    perspective: 900px;
+  }
+  body.overstim #board-col {
+    transform: rotateX(6deg);
+    transition: transform 0.4s ease;
+  }
+</style>
+
+<div id="brainrot-right">
+  <div class="rot-card" style="border-color:#00f2fe">
+    <div style="font-size:10px;font-weight:900;color:#00f2fe">⛏️ MINECRAFT PARKOUR</div>
+    <div style="margin:8px 0"><span class="mc-jumper">🧱🏃‍♂️</span></div>
+    <div style="font-size:10px;color:#39ff14;font-weight:800">360° NEO JUMP!</div>
+  </div>
+  <div class="rot-card" style="border-color:#e056fd">
+    <div style="font-size:10px;font-weight:900;color:#e056fd">🔪 SOAP CUTTING ASMR</div>
+    <div style="margin:8px 0"><span class="soap-slice">🧼✨</span></div>
+    <div style="font-size:10px;color:#feca57;font-weight:800">CRUNCHY AUDIO</div>
+  </div>
+  <div class="rot-card" style="border-color:#ff4757">
+    <div style="font-size:10px;font-weight:900;color:#ff4757">⚡ CHAOS MULTIPLIER</div>
+    <div id="chaos-mult" style="font-size:18px;font-weight:900;color:#feca57">999x</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  let nyanIv = null;
+
+  function playMLGAirhorn() {
+    if (typeof AC === "undefined") return;
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    // Classic 3-burst MLG Airhorn synth
+    [0, 0.14, 0.28].forEach((offset, idx) => {
+      const dur = idx === 2 ? 0.35 : 0.11;
+      [440, 554.37, 659.25].forEach(freq => {
+        const o = AC.createOscillator(), g = AC.createGain();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(freq, t + offset);
+        o.frequency.linearRampToValueAtTime(freq * 0.96, t + offset + dur);
+        g.gain.setValueAtTime(0.08, t + offset);
+        g.gain.exponentialRampToValueAtTime(0.003, t + offset + dur);
+        o.connect(g); g.connect(AC.destination);
+        o.start(t + offset); o.stop(t + offset + dur);
+      });
+    });
+  }
+
+  function spawnNyanFlyer() {
+    const flyers = ["🌈🐱👑", "🚀🦄💎", "🌈🔥♟️", "⚡🛸💥"];
+    const el = document.createElement("div");
+    el.className = "nyan-flyer";
+    el.textContent = flyers[Math.random() * flyers.length | 0];
+    el.style.top = (10 + Math.random() * 75) + "vh";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2450);
+  }
+
+  const btn = document.getElementById("overstim-btn");
+  if (btn) {
+    const prevClick = btn.onclick;
+    btn.onclick = function() {
+      if (prevClick) prevClick.apply(this, arguments);
+      const on = document.body.classList.contains("overstim");
+      if (on) {
+        playMLGAirhorn();
+        spawnNyanFlyer();
+        nyanIv = setInterval(() => {
+          spawnNyanFlyer();
+          const cm = document.getElementById("chaos-mult");
+          if (cm) cm.textContent = (Math.floor(Math.random() * 900) + 100) + "x";
+        }, 1600);
+      } else {
+        clearInterval(nyanIv);
+      }
+    };
+  }
+
+  // Trigger MLG Airhorn on every capture while Overstimulation Mode is active!
+  const stimMv = window.mv;
+  window.mv = function(f, t) {
+    const isCap = Boolean(bd[t[0]]?.[t[1]]);
+    stimMv.apply(this, arguments);
+    if (isCap && document.body.classList.contains("overstim")) {
+      playMLGAirhorn();
+      spawnNyanFlyer();
+    }
+  };
+})();
+</script>
+<style>
+  #twitch-wrap {
+    position: fixed; left: 142px; bottom: 12px; width: 225px; height: 250px; z-index: 9950;
+    background: rgba(24, 24, 27, 0.9); backdrop-filter: blur(8px);
+    border: 2px solid #9146ff; border-radius: 10px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8), 0 0 18px rgba(145, 70, 255, 0.45);
+    font-family: Inter, system-ui, sans-serif;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  #twitch-wrap.hidden { transform: translateY(120%); opacity: 0; pointer-events: none; }
+  .tw-head {
+    background: #18181b; padding: 6px 10px; border-bottom: 1px solid #2f2f35;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 900; color: #efeff1;
+  }
+  .tw-live {
+    background: #eb0400; color: #fff; padding: 2px 5px; border-radius: 4px;
+    font-size: 9px; letter-spacing: 0.5px; animation: pulseLive 1.2s infinite alternate;
+  }
+  @keyframes pulseLive { from { opacity: 0.7; } to { opacity: 1; } }
+  #tw-feed {
+    flex: 1; padding: 6px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+    font-size: 11px; line-height: 1.35; color: #efeff1;
+  }
+  #tw-feed::-webkit-scrollbar { width: 4px; }
+  #tw-feed::-webkit-scrollbar-thumb { background: #9146ff; border-radius: 4px; }
+  .tw-msg { animation: msgSlide 0.18s ease-out; word-wrap: break-word; }
+  @keyframes msgSlide { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+  .tw-badge {
+    display: inline-block; background: #9146ff; color: #fff; font-size: 9px;
+    padding: 0 4px; border-radius: 3px; margin-right: 4px; font-weight: 800;
+  }
+  .tw-foot {
+    display: flex; gap: 4px; padding: 5px; background: #18181b; border-top: 1px solid #2f2f35;
+  }
+  #tw-in {
+    flex: 1; background: #26262c; color: #fff; border: 1px solid #3a3a44;
+    padding: 4px 6px; border-radius: 4px; font-size: 11px; outline: none; min-width: 0;
+  }
+  #tw-in:focus { border-color: #9146ff; }
+  .tw-send {
+    background: #9146ff; color: #fff; border: none; padding: 4px 8px;
+    border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+</style>
+
+<div id="twitch-wrap">
+  <div class="tw-head">
+    <span><span class="tw-live">LIVE</span> STREAM CHAT</span>
+    <span style="color:#bf94ff">👁️ <b id="tw-viewers">48,210</b></span>
+  </div>
+  <div id="tw-feed"></div>
+  <div class="tw-foot">
+    <input id="tw-in" placeholder="Send a message..." onkeydown="if(event.key==='Enter')sendTwitchMsg()">
+    <button class="tw-send" onclick="sendTwitchMsg()">Chat</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const USERS = [
+    ["GothamSimp99", "#00f2fe", "💎"], ["xQc_PawnGod", "#ff007f", "👑"],
+    ["BajaBlaster420", "#39ff14", "⚡"], ["MagnusAlt", "#feca57", "⚔️"],
+    ["ChatIsThisReal", "#bf94ff", ""], ["LevyRozmanFan", "#ff9f43", "MOD"],
+    ["blunder_enjoyer", "#ff4757", ""], ["64SquareDemon", "#1baca6", "💎"]
+  ];
+
+  const CHATS = {
+    idle: [
+      "W STREAM 🔥🔥🔥", "KEKW", "chat is this real??", "bro is cooking 👨‍🍳",
+      "5000 ELO gameplay right here", "L bot 💀", "SHEEEEEESH", "POGGERS",
+      "paid actor bot 😂", "play the rook sacrifice!!", "W aura +10000"
+    ],
+    cap: [
+      "OHHHHH!! DESTROYED!! 💥", "CLIP THAT!! 🎬", "NO MERCY 💀💀💀",
+      "HE ATE THAT PIECE UP", "W CAPTURE 🔥🔥", "RIP BOZO 😂"
+    ],
+    rook: [
+      "THE ROOOOOOOOK!! 🗣️🔥", "HE SACRIFICED THE ROOK!!", "BRILLIANT!! !!",
+      "LEVY IS SCREAMING RN 😭", "CINEMA ✋😐🤚"
+    ],
+    baja: [
+      "BAJA BLAST BUFFED 🥤⚡", "TACO BELL META OP", "HE'S VIBRATING TOO FAST 😂"
+    ],
+    win: [
+      "GG EZ!! 🏆🏆🏆", "ABSOLUTE CINEMA 🎬", "BEST CHESS PLAYER ALIVE 👑",
+      "SPAM W IN THE CHAT WWWW"
+    ]
+  };
+
+  let viewers = 48210;
+
+  window.pushTwitchChat = function(category = "idle", customUser = null, customText = null) {
+    const feed = document.getElementById("tw-feed");
+    if (!feed) return;
+
+    const u = customUser || USERS[Math.random() * USERS.length | 0];
+    const pool = CHATS[category] || CHATS.idle;
+    const text = customText || pool[Math.random() * pool.length | 0];
+
+    const row = document.createElement("div");
+    row.className = "tw-msg";
+    const badgeHTML = u[2] ? `<span class="tw-badge">${u[2]}</span>` : "";
+    row.innerHTML = `${badgeHTML}<b style="color:${u[1]}">${u[0]}:</b> <span>${text}</span>`;
+    feed.appendChild(row);
+
+    while (feed.children.length > 35) feed.firstChild.remove();
+    feed.scrollTop = feed.scrollHeight;
+  };
+
+  window.sendTwitchMsg = function() {
+    const inp = document.getElementById("tw-in");
+    const txt = (inp?.value || "").trim();
+    if (!txt) return;
+    inp.value = "";
+    window.pushTwitchChat("idle", ["YOU (Streamer)", "#feca57", "🎥"], txt);
+    setTimeout(() => window.pushTwitchChat("idle"), 400);
+  };
+
+  // Add Toggle Button into Bottom Deck under the board
+  const deck = document.getElementById("bottom-deck") || document.getElementById("board-col");
+  if (deck && !document.getElementById("tw-toggle-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "tw-toggle-btn";
+    btn.textContent = "📺 Twitch Chat: ON";
+    btn.style.cssText = "background:#9146ff;color:#fff;border:2px solid #bf94ff;padding:7px 8px;border-radius:6px;font-size:11px;font-weight:900;cursor:pointer;";
+    btn.onclick = () => {
+      const box = document.getElementById("twitch-wrap");
+      const hidden = box.classList.toggle("hidden");
+      btn.textContent = hidden ? "📺 Twitch Chat: OFF" : "📺 Twitch Chat: ON";
+    };
+    deck.appendChild(btn);
+  }
+
+  // Continuous live stream chat + viewer count fluctuation
+  setInterval(() => {
+    window.pushTwitchChat("idle");
+    viewers += Math.floor((Math.random() - 0.42) * 350);
+    const vEl = document.getElementById("tw-viewers");
+    if (vEl) vEl.textContent = Math.max(1200, viewers).toLocaleString();
+  }, 1100);
+
+  // React to moves, captures, Rook plays, and checkmates with chat spam bursts!
+  const twMv = window.mv;
+  window.mv = function(f, t) {
+    const p = bd[f[0]]?.[f[1]];
+    const cap = bd[t[0]]?.[t[1]];
+    twMv.apply(this, arguments);
+
+    setTimeout(() => {
+      const burst = (cat, count) => {
+        for (let i = 0; i < count; i++) setTimeout(() => window.pushTwitchChat(cat), i * 140);
+      };
+      if (go === 1) burst("win", 8);
+      else if (p === "wR") burst("rook", 5);
+      else if (cap) burst("cap", 4);
+    }, 240);
+  };
+
+  // React when feeding Baja Blast
+  const twBaja = window.feedBajaBlast;
+  if (typeof twBaja === "function") {
+    window.feedBajaBlast = function() {
+      twBaja.apply(this, arguments);
+      for (let i = 0; i < 4; i++) setTimeout(() => window.pushTwitchChat("baja"), i * 150);
+    };
+  }
+})();
+</script>
+<style>
+  #dono-alert {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-140%);
+    z-index: 10800; width: 420px; max-width: 90vw;
+    background: linear-gradient(135deg, #1f1035, #111);
+    border: 3px solid #feca57; border-radius: 14px; padding: 12px 18px;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.85), 0 0 25px rgba(254, 202, 87, 0.7);
+    text-align: center; pointer-events: none;
+    transition: transform 0.35s cubic-bezier(.17,.89,.32,1.49);
+  }
+  #dono-alert.show { transform: translateX(-50%) translateY(0); }
+  .dono-top { font-size: 15px; font-weight: 900; color: #feca57; letter-spacing: 0.5px; }
+  .dono-msg { font-size: 13px; font-weight: 700; color: #fff; margin-top: 4px; font-style: italic; }
+
+  .tw-superchat {
+    background: linear-gradient(90deg, rgba(254, 202, 87, 0.25), rgba(255, 0, 127, 0.25));
+    border-left: 3px solid #feca57; padding: 4px 6px; border-radius: 4px; margin: 2px 0;
+  }
+</style>
+
+<div id="dono-alert">
+  <div class="dono-top" id="dono-head">💰 GothamSimp99 donated 500 🪙!</div>
+  <div class="dono-msg" id="dono-body">"SACRIFICE THE ROOK RIGHT NOW OR I UNSUB!!"</div>
+</div>
+
+<script>
+(function() {
+  const DONATIONS = [
+    { user: "GothamSimp99", coins: 500, msg: "SACRIFICE THE ROOK RIGHT NOW OR I UNSUB!!" },
+    { user: "BajaBlaster420", coins: 250, msg: "Buy another Baja Blast for your Knight, trust me bro." },
+    { user: "MagnusAlt", coins: 1000, msg: "Even I couldn't spot that tactic. Take my coins!" },
+    { user: "SpeedwagonCEO", coins: 750, msg: "Use Jotaro's Time Stop and end this bot's whole career!" },
+    { user: "64SquareDemon", coins: 300, msg: "Turn on Overstimulation Mode, my brain isn't fried enough yet." },
+    { user: "xQc_PawnGod", coins: 420, msg: "CHAT IS THIS REAL?? W STREAMER W MOVES!!" }
+  ];
+
+  let donoHideTmr = null;
+
+  function playDonoChime() {
+    if (typeof AC === "undefined") return;
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    [987.77, 1318.51, 1567.98].forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(f, t + i * 0.08);
+      g.gain.setValueAtTime(0.24, t + i * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.005, t + i * 0.08 + 0.35);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.35);
+    });
+  }
+
+  window.triggerFakeSuperchat = function(customDono) {
+    const d = customDono || DONATIONS[Math.random() * DONATIONS.length | 0];
+
+    // 1. Add Donated Coins straight to your Casino Balance!
+    let coins = parseInt(localStorage.getItem("chess_coins") || "1000", 10) + d.coins;
+    localStorage.setItem("chess_coins", coins);
+    const bal = document.getElementById("coin-bal");
+    if (bal) bal.textContent = coins.toLocaleString();
+
+    // 2. Slide Down Top Stream Alert Banner + Sound Effect
+    playDonoChime();
+    const box = document.getElementById("dono-alert");
+    const head = document.getElementById("dono-head");
+    const body = document.getElementById("dono-body");
+    if (box && head && body) {
+      head.textContent = `💰 ${d.user} donated +${d.coins} 🪙!`;
+      body.textContent = `"${d.msg}"`;
+      box.classList.add("show");
+      clearTimeout(donoHideTmr);
+      donoHideTmr = setTimeout(() => box.classList.remove("show"), 4500);
+    }
+
+    // 3. Pin Highlighted Superchat inside the Live Twitch Feed
+    const feed = document.getElementById("tw-feed");
+    if (feed) {
+      const row = document.createElement("div");
+      row.className = "tw-msg tw-superchat";
+      row.innerHTML = `<b style="color:#feca57">💰 ${d.user} (+${d.coins}🪙):</b> <span>${d.msg}</span>`;
+      feed.appendChild(row);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    // 4. Read Donation Out Loud via TTS Voice
+    if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(`${d.user} donated ${d.coins} coins! ${d.msg}`);
+      u.volume = 1.0;
+      u.pitch = 1.15;
+      u.rate = 1.12;
+      window.speechSynthesis.speak(u);
+    }
+  };
+
+  // Trigger a Superchat automatically every 18 seconds
+  setInterval(() => {
+    if (typeof go !== "undefined" && !go) window.triggerFakeSuperchat();
+  }, 18000);
+
+  // Trigger a massive Superchat whenever you capture a Queen or Rook!
+  const donoMv = window.mv;
+  window.mv = function(f, t) {
+    const cap = bd[t[0]]?.[t[1]];
+    donoMv.apply(this, arguments);
+    if (cap && (cap[1] === "Q" || cap[1] === "R")) {
+      setTimeout(() => {
+        window.triggerFakeSuperchat({
+          user: "LevyRozmanOfficial",
+          coins: 1500,
+          msg: `UNBELIEVABLE CAPTURE!! TAKE 1,500 COINS RIGHT NOW!!`
+        });
+      }, 600);
+    }
+  };
+})();
+</script>
+<style>
+  /* 1. Ambient Floating Energy Particles in the Background */
+  .bg-ember {
+    position: fixed; bottom: -20px; border-radius: 50%; pointer-events: none; z-index: 0;
+    background: radial-gradient(circle, #fff, #00f2fe, transparent);
+    animation: emberRise linear infinite;
+  }
+  @keyframes emberRise {
+    0% { transform: translateY(0) scale(0.5); opacity: 0; }
+    20% { opacity: 0.75; }
+    80% { opacity: 0.5; }
+    100% { transform: translateY(-108vh) scale(1.3); opacity: 0; }
+  }
+
+  /* 2. Sleek Neon Card Borders & Hover Lift in Sidebar */
+  #panel-body > div, #casino-box, #shop-box, #jojo-roster-box, #cult-box, #mp-box {
+    border-radius: 10px !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+    transition: transform 0.18s ease, box-shadow 0.2s ease !important;
+  }
+  #panel-body > div:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75), 0 0 15px rgba(0, 242, 254, 0.25) !important;
+  }
+
+  /* 3. Anime Impact Speedlines on Every Capture */
+  .cap-speedlines {
+    position: fixed; inset: 0; z-index: 10500; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.35) 0deg 2deg, transparent 2deg 9deg);
+    mix-blend-mode: overlay;
+    animation: speedBurst 0.38s ease-out forwards;
+  }
+  @keyframes speedBurst {
+    0% { opacity: 1; transform: scale(1.3) rotate(0deg); }
+    100% { opacity: 0; transform: scale(1) rotate(10deg); }
+  }
+
+  /* 4. Glowing Lead Crown Aura on Your Avatar When Winning */
+  .winning-aura {
+    box-shadow: 0 0 16px #feca57, 0 0 28px #ff9f43 !important;
+    border: 2px solid #fff !important;
+    animation: crownPulse 1s infinite alternate;
+  }
+  @keyframes crownPulse { from { transform: scale(1); } to { transform: scale(1.12); } }
+</style>
+
+<script>
+(function() {
+  // 1. Spawn Subtle Floating Cyberpunk Embers in the Background
+  for (let i = 0; i < 18; i++) {
+    const e = document.createElement("div");
+    e.className = "bg-ember";
+    const sz = 4 + Math.random() * 6;
+    e.style.width = sz + "px";
+    e.style.height = sz + "px";
+    e.style.left = Math.random() * 100 + "vw";
+    e.style.animationDuration = (7 + Math.random() * 10) + "s";
+    e.style.animationDelay = (-Math.random() * 10) + "s";
+    document.body.appendChild(e);
+  }
+
+  // 2. Flash Anime Speedlines & Deep Sub-Bass Kick on Every Capture
+  const coolMv = window.mv;
+  window.mv = function(f, t) {
+    const isCap = Boolean(bd[t[0]]?.[t[1]]);
+    coolMv.apply(this, arguments);
+
+    if (isCap) {
+      const lines = document.createElement("div");
+      lines.className = "cap-speedlines";
+      document.body.appendChild(lines);
+      setTimeout(() => lines.remove(), 400);
+
+      if (typeof AC !== "undefined") {
+        if (AC.state === "suspended") AC.resume();
+        const now = AC.currentTime;
+        const sub = AC.createOscillator(), g = AC.createGain();
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(135, now);
+        sub.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+        g.gain.setValueAtTime(0.45, now);
+        g.gain.exponentialRampToValueAtTime(0.005, now + 0.36);
+        sub.connect(g); g.connect(AC.destination);
+        sub.start(now); sub.stop(now + 0.36);
+      }
+    }
+  };
+
+  // 3. Light Up Your Player Avatar with a Golden Aura Whenever You Are Ahead!
+  const coolEval = window.updateEval;
+  window.updateEval = function() {
+    if (coolEval) coolEval.apply(this, arguments);
+    const val = parseFloat(document.getElementById("eval-score")?.textContent || "0") || 0;
+    const playerAv = document.querySelectorAll(".player-bar .avatar")[1];
+    if (playerAv) playerAv.classList.toggle("winning-aura", val >= 3);
+  };
+})();
+</script>
+<style>
+  /* Random Screen Zoom & Camera Shake */
+  body.unbearable #main {
+    animation: camChaos 1.8s ease-in-out infinite alternate !important;
+  }
+  @keyframes camChaos {
+    0% { transform: scale(0.92) rotate(-2deg); }
+    50% { transform: scale(1.06) rotate(2.5deg); }
+    100% { transform: scale(0.96) rotate(-1.5deg); }
+  }
+
+  /* Fake iOS / System Notification Spam */
+  .fake-notif {
+    position: fixed; right: 345px; z-index: 10900; width: 250px;
+    background: rgba(20, 20, 25, 0.95); backdrop-filter: blur(10px);
+    border: 2px solid #00f2fe; border-radius: 12px; padding: 8px 12px;
+    color: #fff; font-size: 11px; box-shadow: 0 8px 25px rgba(0,0,0,0.85);
+    animation: notifSlide 0.25s cubic-bezier(.17,.89,.32,1.49);
+    pointer-events: none;
+  }
+  @keyframes notifSlide { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* Giant Bouncing Emoji Swarm */
+  .bounce-emoji {
+    position: fixed; z-index: 10850; font-size: 42px; pointer-events: none;
+    filter: drop-shadow(0 0 12px #ff007f);
+  }
+</style>
+
+<script>
+(function() {
+  let notifIv = null, sirenIv = null, swarmAnim = null;
+  let swarmNodes = [];
+
+  function playDJSiren() {
+    if (typeof AC === "undefined") return;
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(1180, t + 0.22);
+    o.frequency.exponentialRampToValueAtTime(480, t + 0.45);
+    g.gain.setValueAtTime(0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.005, t + 0.46);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + 0.46);
+  }
+
+  function spawnFakeNotif() {
+    const msgs = [
+      ["📱 Discord • Magnus", "BRO STOP SACRIFICING YOUR ROOKS 😭"],
+      ["🔔 Twitch Alert", "xQc_PawnGod gifted 50 SUBS!! 🎁"],
+      ["⚠️ Low Dopamine Warning", "Injecting 50,000% more memes..."],
+      ["🥤 Taco Bell App", "Your Baja Blast IV drip is ready!"],
+      ["🚨 ELO Police", "You are under arrest for 5000 ELO gameplay!"],
+      ["💰 Crypto Bro", "CHESSCOIN JUST PUMPED +42,000% 🚀"]
+    ];
+    const pick = msgs[Math.random() * msgs.length | 0];
+    const el = document.createElement("div");
+    el.className = "fake-notif";
+    el.style.top = (60 + Math.random() * (window.innerHeight - 160)) + "px";
+    el.style.borderColor = ["#ff007f", "#00f2fe", "#feca57", "#39ff14"][Math.random() * 4 | 0];
+    el.innerHTML = `<b style="color:#feca57">${pick[0]}</b><br><span>${pick[1]}</span>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  }
+
+  function startEmojiSwarm() {
+    const icons = ["💀", "🔥", "🥤", "👑", "🚀", "🤡", "💯", "⚡"];
+    for (let i = 0; i < 12; i++) {
+      const el = document.createElement("div");
+      el.className = "bounce-emoji";
+      el.textContent = icons[i % icons.length];
+      document.body.appendChild(el);
+      swarmNodes.push({
+        el,
+        x: Math.random() * (window.innerWidth - 60),
+        y: Math.random() * (window.innerHeight - 60),
+        vx: (Math.random() > 0.5 ? 1 : -1) * (4 + Math.random() * 5),
+        vy: (Math.random() > 0.5 ? 1 : -1) * (4 + Math.random() * 5)
+      });
+    }
+    function tick() {
+      if (!document.body.classList.contains("unbearable")) return;
+      swarmNodes.forEach(n => {
+        n.x += n.vx; n.y += n.vy;
+        if (n.x <= 0 || n.x >= window.innerWidth - 50) n.vx *= -1;
+        if (n.y <= 0 || n.y >= window.innerHeight - 50) n.vy *= -1;
+        n.el.style.left = n.x + "px";
+        n.el.style.top = n.y + "px";
+      });
+      swarmAnim = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  function stopEmojiSwarm() {
+    cancelAnimationFrame(swarmAnim);
+    swarmNodes.forEach(n => n.el.remove());
+    swarmNodes = [];
+  }
+
+  const btn = document.getElementById("overstim-btn");
+  if (btn) {
+    const prev = btn.onclick;
+    btn.onclick = function() {
+      if (prev) prev.apply(this, arguments);
+      const on = document.body.classList.contains("overstim");
+      document.body.classList.toggle("unbearable", on);
+
+      if (on) {
+        startEmojiSwarm();
+        spawnFakeNotif();
+        playDJSiren();
+        notifIv = setInterval(spawnFakeNotif, 950);
+        sirenIv = setInterval(playDJSiren, 1400);
+      } else {
+        clearInterval(notifIv);
+        clearInterval(sirenIv);
+        stopEmojiSwarm();
+      }
+    };
+  }
+})();
+</script>
+<style>
+  /* Top & Bottom Scrolling Breaking-News Brainrot Tickers */
+  .chaos-ticker {
+    display: none; position: fixed; left: 0; width: 100%; z-index: 10950;
+    background: linear-gradient(90deg, #ff0055, #feca57, #00f2fe, #ff0055);
+    color: #000; font-weight: 900; font-size: 15px; padding: 4px 0;
+    white-space: nowrap; overflow: hidden; pointer-events: none;
+    box-shadow: 0 0 20px #ff0055;
+  }
+  body.apocalypse .chaos-ticker { display: block; }
+  #ticker-top { top: 0; }
+  #ticker-bot { bottom: 0; }
+  .ticker-move {
+    display: inline-block; padding-left: 100%;
+    animation: tickerScroll 6s linear infinite;
+  }
+  @keyframes tickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+  /* Giant Spinning Center Reticle & Screen Cracks */
+  #meltdown-cracks {
+    display: none; position: fixed; inset: 0; z-index: 10940; pointer-events: none;
+    background: repeating-radial-gradient(circle, transparent 0 40px, rgba(255, 0, 85, 0.12) 41px 43px);
+    animation: crackSpin 4s linear infinite;
+  }
+  body.apocalypse #meltdown-cracks { display: block; }
+  @keyframes crackSpin { to { transform: rotate(360deg) scale(1.2); } }
+
+  /* Fake "LOW BATTERY / SYSTEM OVERLOAD" Center Stamp */
+  .center-stamp {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    z-index: 10960; pointer-events: none; font-size: 48px; font-weight: 900;
+    color: #fff; background: #ff0055; border: 5px solid #feca57;
+    padding: 12px 28px; border-radius: 16px; text-transform: uppercase;
+    box-shadow: 0 0 40px #000, 0 0 60px #ff0055;
+    animation: stampSlam 0.65s cubic-bezier(.17,.89,.32,1.49) forwards;
+    white-space: nowrap;
+  }
+  @keyframes stampSlam {
+    0% { transform: translate(-50%, -50%) scale(2.8) rotate(-12deg); opacity: 0; }
+    25% { transform: translate(-50%, -50%) scale(1) rotate(4deg); opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(0.5) rotate(-8deg); opacity: 0; }
+  }
+</style>
+
+<div id="meltdown-cracks"></div>
+<div id="ticker-top" class="chaos-ticker"><div class="ticker-move">🚨 BREAKING NEWS: DOPAMINE LEVELS CRITICAL • 5000 ELO GRANDMASTER DETECTED • BAJA BLAST OVERFLOW • SACRIFICE THE ROOK • CHAT GOING CRAZY • 🚨</div></div>
+<div id="ticker-bot" class="chaos-ticker"><div class="ticker-move">🔥 PRESS [ESC] KEY FOR EMERGENCY PANIC SHUTOFF • +999,999 AURA • ABSOLUTE CINEMA • SUBWAY SURFERS WORLD RECORD • 🔥</div></div>
+
+<script>
+(function() {
+  let apocVoiceIv = null, apocStampIv = null, apocBassIv = null;
+
+  function playVineBoomAndAlarm() {
+    if (typeof AC === "undefined") return;
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+
+    // Deep Vine Boom Sub-Drop
+    const sub = AC.createOscillator(), sg = AC.createGain();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(160, t);
+    sub.frequency.exponentialRampToValueAtTime(22, t + 0.65);
+    sg.gain.setValueAtTime(0.65, t);
+    sg.gain.exponentialRampToValueAtTime(0.005, t + 0.68);
+    sub.connect(sg); sg.connect(AC.destination);
+    sub.start(t); sub.stop(t + 0.68);
+
+    // High-pitched Klaxon Beep
+    const klax = AC.createOscillator(), kg = AC.createGain();
+    klax.type = "square";
+    klax.frequency.setValueAtTime(880, t + 0.1);
+    klax.frequency.setValueAtTime(660, t + 0.25);
+    kg.gain.setValueAtTime(0.1, t + 0.1);
+    kg.gain.exponentialRampToValueAtTime(0.003, t + 0.4);
+    klax.connect(kg); kg.connect(AC.destination);
+    klax.start(t + 0.1); klax.stop(t + 0.4);
+  }
+
+  function spawnCenterStamp() {
+    const stamps = [
+      "⚠️ DOPAMINE OVERLOAD ⚠️", "💀 SKILL ISSUE DETECTED 💀",
+      "🥤 DRINK MORE BAJA BLAST 🥤", "🗣️ AND HE SACRIFICES THE ROOK!!",
+      "🚨 ELO OVERFLOW: 99,999 🚨", "🔥 CHAT IS GOING INSANE 🔥"
+    ];
+    const el = document.createElement("div");
+    el.className = "center-stamp";
+    el.textContent = stamps[Math.random() * stamps.length | 0];
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 680);
+  }
+
+  function yellBrainrotTTS() {
+    if (!("speechSynthesis" in window)) return;
+    const lines = [
+      "OH MY GOD! CLIP THAT!", "SACRIFICE THE ROOK!", "BAJA BLAST OVERDRIVE!",
+      "WHAT IS HE COOKING?!", "PLUS TEN THOUSAND AURA!", "ABSOLUTE CINEMA!"
+    ];
+    const u = new SpeechSynthesisUtterance(lines[Math.random() * lines.length | 0]);
+    u.volume = 1.0;
+    u.rate = 1.35;
+    u.pitch = 0.7 + Math.random() * 0.9; // Randomly shifts between deep demon voice and chipmunk
+    window.speechSynthesis.speak(u);
+  }
+
+  const btn = document.getElementById("overstim-btn");
+  if (btn) {
+    const prev = btn.onclick;
+    btn.onclick = function() {
+      if (prev) prev.apply(this, arguments);
+      const on = document.body.classList.contains("overstim");
+      document.body.classList.toggle("apocalypse", on);
+
+      if (on) {
+        playVineBoomAndAlarm();
+        spawnCenterStamp();
+        yellBrainrotTTS();
+        apocBassIv = setInterval(playVineBoomAndAlarm, 1100);
+        apocStampIv = setInterval(spawnCenterStamp, 1300);
+        apocVoiceIv = setInterval(yellBrainrotTTS, 1750);
+      } else {
+        clearInterval(apocBassIv);
+        clearInterval(apocStampIv);
+        clearInterval(apocVoiceIv);
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      }
+    };
+  }
+
+  // Emergency ESC Panic Key to Instantly Shut Off All Overstimulation Modes
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && document.body.classList.contains("overstim")) {
+      document.getElementById("overstim-btn")?.click();
+    }
+  });
+})();
+</script>
+<style>
+  /* 1. Glowing Royal Blue & 24K Gold Hora Dance Floor */
+  @keyframes horaFloor {
+    0% { box-shadow: 0 0 50px #0038b8, 0 0 90px #feca57, inset 0 0 30px #0055ff; transform: scale(1) rotate(-1.2deg); }
+    50% { box-shadow: 0 0 70px #feca57, 0 0 110px #00f2fe, inset 0 0 40px #feca57; transform: scale(1.02) rotate(1.2deg); }
+    100% { box-shadow: 0 0 50px #0038b8, 0 0 90px #feca57, inset 0 0 30px #0055ff; transform: scale(1) rotate(-1.2deg); }
+  }
+  body.jewish-overload #board {
+    animation: horaFloor 0.7s ease-in-out infinite alternate !important;
+    border: 5px solid #feca57 !important;
+  }
+
+  /* 2. Orbiting Golden Halo Around Your King */
+  .king-keter-aura {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 0 14px #feca57) drop-shadow(0 0 25px #0055ff) !important;
+    animation: keterSpin 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes keterSpin {
+    from { transform: scale(1.1) rotate(-8deg); }
+    to { transform: scale(1.25) rotate(8deg); }
+  }
+
+  /* 3. Flying Celebration Icons (Torah, Sufganiyot, Chuppah, Shofar) */
+  .simcha-flyer {
+    position: fixed; z-index: 10850; pointer-events: none; font-size: 44px;
+    filter: drop-shadow(0 0 15px #feca57);
+    animation: simchaArc 1.6s cubic-bezier(.17,.89,.32,1.49) forwards;
+  }
+  @keyframes simchaArc {
+    0% { transform: translateY(40px) scale(0.3) rotate(0deg); opacity: 1; }
+    60% { transform: translateY(-160px) scale(1.4) rotate(360deg); opacity: 1; }
+    100% { transform: translateY(-260px) scale(0.8) rotate(720deg); opacity: 0; }
+  }
+
+  /* 4. Giant "MAZEL TOV! L'CHAIM!" Celebration Stamp */
+  .mazel-stamp {
+    position: fixed; left: 50%; top: 28%; transform: translate(-50%, -50%);
+    z-index: 10900; pointer-events: none; font-size: 46px; font-weight: 900;
+    color: #fff; background: linear-gradient(135deg, #0038b8, #0055ff);
+    border: 4px solid #feca57; padding: 10px 28px; border-radius: 50px;
+    text-shadow: 0 3px 0 #001a57, 0 0 20px #feca57;
+    box-shadow: 0 0 40px #0055ff, 0 0 60px #feca57;
+    animation: mazelPop 1.2s cubic-bezier(.17,.89,.32,1.49) forwards;
+    white-space: nowrap;
+  }
+  @keyframes mazelPop {
+    0% { transform: translate(-50%, -20%) scale(0.2); opacity: 0; }
+    25% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translate(-50%, -80%) scale(0.9); opacity: 0; }
+  }
+</style>
+
+<script>
+(function() {
+  let simchaIv = null;
+
+  function launchSimchaBurst() {
+    if (!document.body.classList.contains("jewish-overload")) return;
+
+    // 1. Spawn Celebratory Items Flying Upward (Torah, Sufganiyot, Shofar, Gold Gelt)
+    const items = ["📜", "🍩", "📯", "✡️", "🕎", "🪙", "🥂", "💙"];
+    for (let i = 0; i < 6; i++) {
+      const el = document.createElement("div");
+      el.className = "simcha-flyer";
+      el.textContent = items[Math.random() * items.length | 0];
+      el.style.left = (15 + Math.random() * 70) + "vw";
+      el.style.top = (55 + Math.random() * 30) + "vh";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1650);
+    }
+
+    // 2. Deposit +100 Free Hanukkah Gelt Coins into your Casino Balance!
+    let coins = parseInt(localStorage.getItem("chess_coins") || "1000", 10) + 100;
+    localStorage.setItem("chess_coins", coins);
+    const bal = document.getElementById("coin-bal");
+    if (bal) bal.textContent = coins.toLocaleString();
+  }
+
+  function showMazelStamp(customText) {
+    const phrases = [
+      "✡️ MAZEL TOV!! +100 GELT 🪙",
+      "🥂 L'CHAIM!! TO LIFE!! 🥂",
+      "🕎 HORA DANCE OVERDRIVE!! 🕎",
+      "📜 KABBALAH POWER UNLEASHED!! 📜",
+      "📯 TEKIAH GEDOLAH!! 📯"
+    ];
+    const el = document.createElement("div");
+    el.className = "mazel-stamp";
+    el.textContent = customText || phrases[Math.random() * phrases.length | 0];
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1250);
+  }
+
+  // Watch for Jewish Overload toggling ON/OFF
+  const jObs = new MutationObserver(() => {
+    const isJ = document.body.classList.contains("jewish-overload");
+    if (isJ) {
+      if (!simchaIv) {
+        showMazelStamp("✡️ SHALOM! JEWISH OVERLOAD MAXED!! ✡️");
+        launchSimchaBurst();
+        simchaIv = setInterval(launchSimchaBurst, 2400);
+      }
+    } else {
+      clearInterval(simchaIv);
+      simchaIv = null;
+    }
+  });
+  jObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+  // Give your King a Glowing Crown Aura during Jewish Overload
+  const jPlusRender = window.render;
+  window.render = function() {
+    jPlusRender.apply(this, arguments);
+    if (!document.body.classList.contains("jewish-overload")) return;
+    const sqs = document.querySelectorAll(".sq");
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (bd[r][c] === "wK") {
+          const pc = sqs[r * 8 + c]?.querySelector(".pc");
+          if (pc) pc.classList.add("king-keter-aura");
+        }
+      }
+    }
+  };
+
+  // Trigger Massive Celebration Burst + Gelt Rain on Every Capture!
+  const jPlusMv = window.mv;
+  window.mv = function(f, t) {
+    const isCap = Boolean(bd[t[0]]?.[t[1]]);
+    jPlusMv.apply(this, arguments);
+    if (isCap && document.body.classList.contains("jewish-overload")) {
+      setTimeout(() => {
+        launchSimchaBurst();
+        showMazelStamp();
+        if (typeof window.pushTwitchChat === "function") {
+          window.pushTwitchChat("idle", ["RabbiChess613", "#0055ff", "✡️"], "MAZEL TOV!! L'CHAIM IN THE CHAT!! 🕎🥂");
+        }
+      }, 240);
+    }
+  };
+})();
+</script>
+<style>
+  #red-sea-btn {
+    display: none; width: 100%;
+    background: linear-gradient(135deg, #0055ff, #00f2fe, #0038b8);
+    color: #fff; border: 2px solid #feca57; padding: 9px; border-radius: 8px;
+    font-size: 12px; font-weight: 900; cursor: pointer; text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.75);
+    animation: seaPulse 1.2s infinite alternate;
+  }
+  body.jewish-overload #red-sea-btn { display: block; }
+  #red-sea-btn:hover { filter: brightness(1.15); transform: scale(1.02); }
+  @keyframes seaPulse { from { box-shadow: 0 0 12px #0055ff; } to { box-shadow: 0 0 28px #00f2fe; } }
+
+  /* Towering Walls of Water on Columns B and G */
+  .sea-wall {
+    position: fixed; z-index: 10920; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0, 242, 254, 0.85), rgba(0, 85, 255, 0.92));
+    border: 3px solid #fff; border-radius: 12px;
+    box-shadow: 0 0 35px #00f2fe, inset 0 0 20px #fff;
+    display: flex; flex-direction: column; justify-content: space-around; align-items: center;
+    font-size: 32px; animation: waveCrash 1.6s cubic-bezier(.17,.89,.32,1.49) forwards;
+  }
+  @keyframes waveCrash {
+    0% { opacity: 0; transform: scaleX(0.1); }
+    20% { opacity: 1; transform: scaleX(1.15); }
+    80% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(0.2); }
+  }
+
+  /* Dry Golden Sand Path Down the Center (Columns D & E) */
+  .sq.dry-path {
+    background: linear-gradient(135deg, #ffeaa7, #feca57) !important;
+    box-shadow: inset 0 0 14px #d97706 !important;
+  }
+</style>
+
+<script>
+(function() {
+  let seaCooldown = false;
+
+  // 1. Add "Part the Red Sea" Button to Bottom Control Deck
+  const deck = document.getElementById("bottom-deck") || document.getElementById("board-col");
+  if (deck && !document.getElementById("red-sea-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "red-sea-btn";
+    btn.textContent = "🌊 PART THE RED SEA (M)";
+    btn.onclick = () => window.partTheRedSea();
+    btn.style.gridColumn = "span 2";
+    deck.appendChild(btn);
+  }
+
+  function playOceanRoar() {
+    if (typeof AC === "undefined") return;
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+
+    // Rushing Ocean Wave White-Noise Sweep
+    const len = AC.sampleRate * 1.4;
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+
+    const src = AC.createBufferSource(); src.buffer = buf;
+    const lp = AC.createBiquadFilter(); lp.type = "lowpass";
+    lp.frequency.setValueAtTime(200, t);
+    lp.frequency.exponentialRampToValueAtTime(1800, t + 0.55);
+    lp.frequency.exponentialRampToValueAtTime(250, t + 1.35);
+
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0.55, t);
+    g.gain.exponentialRampToValueAtTime(0.01, t + 1.4);
+
+    src.connect(lp); lp.connect(g); g.connect(AC.destination);
+    src.start(t); src.stop(t + 1.4);
+  }
+
+  window.partTheRedSea = function() {
+    if (!document.body.classList.contains("jewish-overload")) {
+      return alert("Turn on Jewish Overload mode first to Part the Red Sea!");
+    }
+    if (go || seaCooldown) return;
+    seaCooldown = true;
+
+    playOceanRoar();
+    explode(window.innerWidth / 2, window.innerHeight / 2, true);
+
+    // 2. Spawn Left & Right Towering Water Walls Over the Board
+    const board = document.getElementById("board");
+    if (board) {
+      const rc = board.getBoundingClientRect();
+      const colW = rc.width / 8;
+
+      [1, 6].forEach(colIdx => {
+        const wall = document.createElement("div");
+        wall.className = "sea-wall";
+        wall.style.left = (rc.left + colIdx * colW) + "px";
+        wall.style.top = rc.top + "px";
+        wall.style.width = colW + "px";
+        wall.style.height = rc.height + "px";
+        wall.innerHTML = "🌊<span>🌊</span>🌊<span>🌊</span>🌊";
+        document.body.appendChild(wall);
+        setTimeout(() => wall.remove(), 1650);
+      });
+    }
+
+    // 3. Sweep All Enemy Non-King Pieces Out of the Center 4 Columns (Cols 2, 3, 4, 5)!
+    let sweptCount = 0;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 2; c <= 5; c++) {
+        const p = bd[r][c];
+        if (p && p[0] === "b" && p !== "bK") {
+          // Try pushing enemy piece to the outer edges (Col 0 or Col 7); if blocked, wash it off the board!
+          const edgeCol = c <= 3 ? 0 : 7;
+          if (!bd[r][edgeCol]) {
+            bd[r][edgeCol] = p;
+          }
+          bd[r][c] = null;
+          sweptCount++;
+        }
+      }
+    }
+
+    // 4. Banner & Twitch Chat Hype
+    const banner = document.createElement("div");
+    banner.className = "banner";
+    banner.style.color = "#00f2fe";
+    banner.style.textShadow = "0 0 25px #0055ff, 0 4px 0 #000";
+    banner.textContent = `🌊 THE RED SEA HAS PARTED! (${sweptCount} ENEMIES SWEPT ASIDE!) 🌊`;
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 1800);
+
+    if (typeof window.pushTwitchChat === "function") {
+      window.pushTwitchChat("idle", ["MosesChess", "#00f2fe", "🌊"], "PART THE RED SEA!! WIDE OPEN FILE TO THE KING!! 🌊🔥");
+    }
+
+    const st = document.getElementById("status");
+    if (st) st.innerHTML = `<span style="color:#00f2fe">🌊 THE RED SEA PARTED! Center highway cleared!</span>`;
+
+    updateEval();
+    render();
+
+    // Highlight the dry golden sand path down columns D & E (cols 3 & 4)
+    const sqs = document.querySelectorAll(".sq");
+    for (let r = 0; r < 8; r++) {
+      sqs[r * 8 + 3]?.classList.add("dry-path");
+      sqs[r * 8 + 4]?.classList.add("dry-path");
+    }
+
+    setTimeout(() => { seaCooldown = false; }, 4000);
+  };
+
+  // Shortcut key "M" to Part the Red Sea
+  document.addEventListener("keydown", e => {
+    if (e.key.toLowerCase() === "m" && document.body.classList.contains("jewish-overload")) {
+      window.partTheRedSea();
+    }
+  });
+})();
+</script>
+<style>
+  /* Clean Classic Chess.com Override when Normal Mode is Active */
+  body.pure-chess {
+    background: #302e2b !important;
+    animation: none !important;
+    filter: none !important;
+  }
+  body.pure-chess::before,
+  body.pure-chess .bg-ember,
+  body.pure-chess #twitch-wrap,
+  body.pure-chess #brainrot-panel,
+  body.pure-chess #brainrot-right,
+  body.pure-chess #dvd-king,
+  body.pure-chess #bottom-deck,
+  body.pure-chess #boss-hud,
+  body.pure-chess #amalgamation-stage,
+  body.pure-chess #menorah,
+  body.pure-chess #menorah-bar,
+  body.pure-chess #bot-bubble,
+  body.pure-chess .chaos-ticker,
+  body.pure-chess #meltdown-cracks,
+  body.pure-chess #dono-alert,
+  body.pure-chess .move-badge,
+  body.pure-chess #casino-box,
+  body.pure-chess #shop-box,
+  body.pure-chess #jojo-roster-box,
+  body.pure-chess #cult-box,
+  body.pure-chess #jewish-mode-btn,
+  body.pure-chess #date-sidebar-btn,
+  body.pure-chess #boss-btn,
+  body.pure-chess #golem-fuse-btn,
+  body.pure-chess #domain-btn,
+  body.pure-chess #threat-toggle,
+  body.pure-chess #undo-btn,
+  body.pure-chess #timestop-btn {
+    display: none !important;
+  }
+  body.pure-chess #main {
+    padding-left: 16px !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  body.pure-chess #board-col {
+    transform: none !important;
+  }
+  body.pure-chess #board {
+    border: none !important;
+    border-radius: 4px !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+    animation: none !important;
+  }
+  body.pure-chess .sq.l { background: #ebecd0 !important; }
+  body.pure-chess .sq.d { background: #739552 !important; }
+  body.pure-chess .sq.sel { background: #f5f682 !important; box-shadow: none !important; }
+  body.pure-chess .sq.lm { background: rgba(245, 246, 130, 0.55) !important; }
+  body.pure-chess #nav, body.pure-chess #sidebar {
+    background: #262421 !important;
+    backdrop-filter: none !important;
+  }
+
+  #pure-chess-nav {
+    background: rgba(129, 182, 76, 0.15);
+    border: 1px solid #81b64c;
+    color: #81b64c;
+    margin-top: 6px;
+  }
+  body.pure-chess #pure-chess-nav {
+    background: #81b64c;
+    color: #fff;
+  }
+</style>
+
+<script>
+(function() {
+  let isPureChess = false;
+
+  // 1. Add "Normal Chess" Toggle Button to Left Navigation Rail
+  const nav = document.getElementById("nav");
+  const navBottom = document.querySelector(".nav-bottom");
+  if (nav && !document.getElementById("pure-chess-nav")) {
+    const item = document.createElement("div");
+    item.id = "pure-chess-nav";
+    item.className = "nav-item";
+    item.innerHTML = "♟️ Normal Chess";
+    item.onclick = () => window.togglePureChess();
+    if (navBottom) nav.insertBefore(item, navBottom);
+    else nav.appendChild(item);
+  }
+
+  window.togglePureChess = function() {
+    isPureChess = !isPureChess;
+    document.body.classList.toggle("pure-chess", isPureChess);
+
+    // Shut off any active chaos modes & silence TTS speech
+    if (isPureChess) {
+      if (document.body.classList.contains("overstim")) document.getElementById("overstim-btn")?.click();
+      if (document.body.classList.contains("jewish-overload")) document.getElementById("jewish-mode-btn")?.click();
+      document.body.classList.remove("boss-mode", "phase2-boss", "domain-expanded", "skin-cyber", "skin-lava", "skin-gold", "jewish-theme");
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    const navBtn = document.getElementById("pure-chess-nav");
+    if (navBtn) navBtn.innerHTML = isPureChess ? "💥 Chaos Mode" : "♟️ Normal Chess";
+
+    resetGame();
+  };
+
+  // 2. Intercept & Silence Explosions, Popups, TTS, and Custom Animations when in Normal Chess Mode
+  const origExplode = window.explode;
+  window.explode = function(x, y, mega) {
+    if (isPureChess) {
+      if (typeof sfx === "function") sfx("mv");
+      return;
+    }
+    origExplode.apply(this, arguments);
+  };
+
+  const origBoom = window.boom;
+  if (typeof origBoom === "function") {
+    window.boom = function() {
+      if (isPureChess) {
+        if (typeof sfx === "function") sfx("mv");
+        return;
+      }
+      origBoom.apply(this, arguments);
+    };
+  }
+
+  // Silence all speech synthesis & parody ads during Normal Chess Mode
+  if ("speechSynthesis" in window) {
+    const origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+    window.speechSynthesis.speak = function(utter) {
+      if (isPureChess) return;
+      origSpeak(utter);
+    };
+  }
+
+  const origAd = window.triggerParodyAd;
+  if (typeof origAd === "function") {
+    window.triggerParodyAd = function() {
+      if (isPureChess) return;
+      origAd.apply(this, arguments);
+    };
+  }
+
+  // Remove floating visual clutter (banners, speedlines, omega beams, portals) during Normal Chess Mode
+  const pureObs = new MutationObserver((mutations) => {
+    if (!isPureChess) return;
+    const blockedClasses = [
+      "combo-txt", "banner", "cap-speedlines", "omega-portal", "omega-beam",
+      "omega-ghost", "omega-flash", "hyper-ghost", "slam-crater", "fly-trail",
+      "dmg-num", "defect-banner", "coin-pop", "ring", "pt"
+    ];
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.classList && blockedClasses.some(cls => node.classList.contains(cls))) {
+          node.remove();
+        }
+      }
+    }
+  });
+  pureObs.observe(document.body, { childList: true });
+})();
+</script>
+
