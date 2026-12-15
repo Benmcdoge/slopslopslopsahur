@@ -2489,3 +2489,288 @@
     }
   })();
 </script>
+<script>
+window.GOMOKU_BOTS = [
+  {
+    id: "xiao-ming", name: "小明 (Xiǎo Míng)", title: "Village Kid", elo: 400, depth: 1, mistakeRate: 0.55, aggro: 0.6,
+    desc: "Just learned the rules; loves playing random corners.",
+    taunts: {
+      start: "我刚学会五子棋，你要让我一点哦！(I just learned Gomoku—go easy on me!)",
+      mid: "咦？这个地方看起来不错！(Ooh, this spot looks shiny!)",
+      threat: "哇！你的棋子怎么连在一起了？！(Whoa! How did your stones connect?!)",
+      win: "耶！我赢了！我要去告诉奶奶！(Yay! I won! I'm telling Grandma!)",
+      lose: "呜哇，不算数，再来一局！(Waaah, doesn't count, rematch!)"
+    }
+  },
+  {
+    id: "a-mei", name: "阿梅 (Ā Méi)", title: "Tea House Novice", elo: 600, depth: 1, mistakeRate: 0.35, aggro: 0.8,
+    desc: "Friendly casual player who misses diagonal threats.",
+    taunts: {
+      start: "先喝杯茶，慢慢下。(Have some tea first, no rush.)",
+      mid: "哎呀，我刚才好像没看斜线……(Oops, I didn't look at the diagonal...)",
+      threat: "等等，你这一步有点凶哦！(Hold on, that move looks scary!)",
+      win: "承让承让，茶凉之前刚好赢了。(Thanks for the game—won before the tea got cold!)",
+      lose: "你下得真好，我还需要多练练。(You play so well, I need more practice.)"
+    }
+  },
+  {
+    id: "wang-shu", name: "王叔 (Wáng Shū)", title: "Park Uncle", elo: 800, depth: 1, mistakeRate: 0.15, aggro: 0.7,
+    desc: "Plays relaxed neighborhood games; defends basic fours.",
+    taunts: {
+      start: "小伙子，公园里大爷我还没输过几盘呢。(Kid, I rarely lose down at the park.)",
+      mid: "嗯……这步棋有点意思。(Hmm... this move has some flavor.)",
+      threat: "想偷袭我？大爷我眼睛还没花呢！(Trying to sneak past me? My eyes are still sharp!)",
+      win: "姜还是老的辣！回家再练两年吧。(Old ginger is spicier! Practice two more years!)",
+      lose: "好小子，有点本事，大爷服了！(Not bad kid, you've got skills—I respect it!)"
+    }
+  },
+  {
+    id: "lin-xue", name: "林雪 (Lín Xuě)", title: "Academy Student", elo: 1000, depth: 2, mistakeRate: 0.18, aggro: 1.0,
+    desc: "Studies classic openings and builds steady lines.",
+    taunts: {
+      start: "棋谱我都背熟了，请指教。(I've memorized the opening manuals—let's begin.)",
+      mid: "按照定式，这里应该占住中心。(According to theory, I should control the center here.)",
+      threat: "糟糕，书上没写这一招怎么防！(Uh oh, the textbook didn't cover this counter!)",
+      win: "基本功决定胜负。(Fundamentals decide the match.)",
+      lose: "我要把这盘棋记进笔记里复盘。(I'm recording this game in my notebook to study.)"
+    }
+  },
+  {
+    id: "chen-hao", name: "陈浩 (Chén Hào)", title: "Aggressive Tiger", elo: 1200, depth: 2, mistakeRate: 0.08, aggro: 1.5,
+    desc: "All-out attacker who ignores defense to push threes.",
+    taunts: {
+      start: "防守是懦夫的行为，看我一路猛攻！(Defense is for cowards—watch my all-out attack!)",
+      mid: "接招吧！我的连三来了！(Take this! Here comes my triple threat!)",
+      threat: "切，算你运气好挡住了！(Tch, lucky block!)",
+      win: "哈哈！在绝对的攻势面前你毫无还手之力！(Haha! You couldn't withstand pure aggression!)",
+      lose: "可恶，下次我进攻只会更狠！(Damn, next time I'll attack twice as hard!)"
+    }
+  },
+  {
+    id: "su-wan", name: "苏婉 (Sū Wǎn)", title: "Bamboo Guardian", elo: 1350, depth: 2, mistakeRate: 0.04, aggro: 0.5,
+    desc: "Patient defensive wall who shuts down open threes.",
+    taunts: {
+      start: "静如竹林，你休想轻易突破。(Calm as a bamboo grove—you won't break through easily.)",
+      mid: "你的每一条线，我都替你封死了。(Every line you build, I'll seal shut.)",
+      threat: "不错的试探，但还不够锋利。(A decent probe, but not sharp enough.)",
+      win: "急躁的人，总会自己露出破绽。(Impatient players always expose their own weaknesses.)",
+      lose: "你的攻势如疾风骤雨，我甘拜下风。(Your attack was like a sudden storm—well played.)"
+    }
+  }
+];
+</script>
+<script>
+window.GOMOKU_BOTS.push(
+  {
+    id: "zhao-yun", name: "赵云 (Zhào Yún)", title: "Silver Spearman", elo: 1500, depth: 3, mistakeRate: 0.10, aggro: 1.2,
+    desc: "Sharp tactical fighter who hunts for 4-3 forks.",
+    taunts: {
+      start: "常山赵子龙在此，亮出你的招式吧！(Zhao Yun of Changshan is here—show me your moves!)",
+      mid: "银枪所指，四三杀机已现！(Where my silver spear points, a 4-3 fork awakens!)",
+      threat: "好快的反击！值得认真对待！(A swift counterattack! Worthy of my full focus!)",
+      win: "七进七出，无人可挡！(Seven charges in and out—unstoppable!)",
+      lose: "痛快！能破我枪阵者，你是第一人！(Exhilarating! You are the first to break my spear formation!)"
+    }
+  },
+  {
+    id: "zhou-yu", name: "周瑜 (Zhōu Yú)", title: "Red Cliff Strategist", elo: 1700, depth: 3, mistakeRate: 0.03, aggro: 1.1,
+    desc: "Calculates multi-move traps across the center.",
+    taunts: {
+      start: "谈笑间，便可定你胜负。(Between sips of wine, your fate is already decided.)",
+      mid: "你已经踏入我的连环计了。(You've stepped straight into my chained stratagem.)",
+      threat: "嗯？竟能看穿我半步棋路？(Hmm? You saw through half of my plan?)",
+      win: "东风已起，胜局已定。(The east wind blows—victory is mine.)",
+      lose: "既生瑜，何生亮……你竟比我还算深一步！(How could you calculate one step deeper than me?!)"
+    }
+  },
+  {
+    id: "li-bai", name: "李白 (Lǐ Bái)", title: "Drunken Poet", elo: 1850, depth: 3, mistakeRate: 0.06, aggro: 1.4,
+    desc: "Unpredictable, creative moves with sudden lethal strikes.",
+    taunts: {
+      start: "斗酒诗百篇，落子惊风雨！(A jug of wine, a hundred poems, and a move that shakes the wind!)",
+      mid: "这一子，天马行空，你猜得到吗？(This stone flies across the sky—can you guess why?)",
+      threat: "哈哈，好棋！当浮一大白！(Haha, brilliant move! That calls for another drink!)",
+      win: "十步杀一人，千里不留行！(One strike in ten steps—leaving no trace behind!)",
+      lose: "醉了醉了，今日棋逢对手！(Too drunk, too drunk—today I met my equal!)"
+    }
+  },
+  {
+    id: "zhuge-liang", name: "诸葛亮 (Zhūgě Liàng)", title: "Sleeping Dragon", elo: 2050, depth: 4, mistakeRate: 0.02, aggro: 1.0,
+    desc: "Master tactician who sees forced VCF sequences early.",
+    taunts: {
+      start: "运筹帷幄之中，决胜五子之外。(Planning inside the tent, winning across the board.)",
+      mid: "此局走势，尽在亮之掌握。(The flow of this game is entirely within my grasp.)",
+      threat: "妙手。看来亮也需多费几分心思。(A fine move. It seems I must think a little deeper.)",
+      win: "天意如此，施主不必强求。(Such is destiny—do not force what cannot be.)",
+      lose: "谋事在人，成事在天，阁下棋艺超群。(Man proposes, Heaven disposes—your skill is extraordinary.)"
+    }
+  },
+  {
+    id: "wu-qingyuan", name: "吴清源 (Wú Qīngyuán)", title: "Go Saint", elo: 2250, depth: 4, mistakeRate: 0.0, aggro: 1.05,
+    desc: "Near-flawless positional balance and lethal efficiency.",
+    taunts: {
+      start: "棋道追求的是全局的和谐与平衡。(The Way of the board seeks harmony and balance.)",
+      mid: "看似平淡的一手，实则牵动全局。(A quiet move on the surface, yet it governs the entire board.)",
+      threat: "很好的感觉，你找到了最强的抵抗。(Good intuition—you found the strongest resistance.)",
+      win: "每一步都走在最自然的位置上。(Every stone simply landed where it naturally belonged.)",
+      lose: "后生可畏，你下出了超越定式的境界。(Remarkable—you played beyond the limits of theory.)"
+    }
+  },
+  {
+    id: "dongfang-bubai", name: "东方不败 (Dōngfāng Bùbài)", title: "Invincible East", elo: 2400, depth: 5, mistakeRate: 0.0, aggro: 1.15,
+    desc: "Unforgiving grandmaster engine—one slip means defeat.",
+    taunts: {
+      start: "日出东方，唯我不败！你连三招都撑不过。(The sun rises in the East—I am invincible! You won't last three moves.)",
+      mid: "太慢了！你的棋路在我眼里破绽百出！(Too slow! Your moves are full of holes to my eyes!)",
+      threat: "有点意思，居然能逼我认真出针。(Interesting—you actually forced me to get serious.)",
+      win: "天下第一，岂是你能撼动的？(The #1 under Heaven—did you really think you could shake me?)",
+      lose: "不可能！！我怎么会败在你的手下？！(IMPOSSIBLE!! How could I lose to you?!)"
+    }
+  }
+);
+
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `
+    #chinese-bot-roster { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; padding-right: 4px; margin: 8px 0; }
+    .cbot-card { background: #211f1c; border: 1px solid #383530; border-radius: 7px; padding: 8px 10px; cursor: pointer; transition: 0.15s; text-align: left; }
+    .cbot-card:hover { border-color: #81b64c; background: #292622; }
+    .cbot-card.active { border-color: #81b64c; background: #26311d; box-shadow: 0 0 0 1px #81b64c; }
+    .cbot-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.84rem; color: #f0f0f0; }
+    .cbot-elo { background: #33302b; color: #ffd166; font-size: 0.72rem; padding: 1px 6px; border-radius: 4px; }
+    .cbot-sub { font-size: 0.74rem; color: #aaa; margin-top: 2px; display: flex; justify-content: space-between; gap: 8px; }
+    .cbot-wl { color: #81b64c; font-weight: 600; white-space: nowrap; }
+    #bot-trashtalk-box { background: #1c1a17; border-left: 3px solid #e09f3e; border-radius: 6px; padding: 8px 10px; margin: 8px 0; font-size: 0.8rem; color: #f3e9d2; line-height: 1.38; }
+    #bot-trashtalk-speaker { font-weight: 700; color: #e09f3e; font-size: 0.75rem; margin-bottom: 2px; }
+  `;
+  document.head.appendChild(st);
+})();
+</script>
+<script>
+(() => {
+  const BOTS = window.GOMOKU_BOTS;
+  const STATS_KEY = 'gomoku_chinese_bot_stats_v1';
+  const loadStats = () => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch { return {}; } };
+  const saveStats = (s) => { try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch {} };
+
+  function getBotRecord(id) {
+    const r = loadStats()[id] || { w: 0, l: 0, d: 0 };
+    const total = r.w + r.l + r.d;
+    const pct = total ? Math.round((r.w / total) * 100) : 0;
+    return `${r.w}W - ${r.l}L (${pct}%)`;
+  }
+
+  function showTrashTalk(type) {
+    const bot = window.ACTIVE_GOMOKU_BOT || BOTS[4];
+    const spk = document.getElementById('bot-trashtalk-speaker');
+    const txt = document.getElementById('bot-trashtalk-text');
+    if (spk && txt) {
+      spk.textContent = `💬 ${bot.name} (${bot.elo})`;
+      txt.textContent = bot.taunts[type] || bot.taunts.mid;
+    }
+  }
+
+  function selectBot(botId) {
+    const bot = BOTS.find(b => b.id === botId) || BOTS[4];
+    window.ACTIVE_GOMOKU_BOT = bot;
+    if (typeof state === 'object' && state) {
+      state.difficulty = bot.id;
+      state.aiDepth = bot.depth;
+    }
+    document.querySelectorAll('.cbot-card').forEach(el => {
+      el.classList.toggle('active', el.dataset.botId === bot.id);
+    });
+    showTrashTalk('start');
+  }
+
+  function renderBotListUI() {
+    let roster = document.getElementById('chinese-bot-roster');
+    if (!roster) {
+      const oldSel = document.querySelector('#bot-select, #ai-difficulty, #difficulty, select[id*="bot"], select[id*="diff"]');
+      let anchor = oldSel;
+      if (!anchor) {
+        const candidates = Array.from(document.querySelectorAll('select, .bot-list, .difficulty-options, #bot-panel, #ai-panel'));
+        anchor = candidates.find(el => /easy|medium|hard|beginner|master|bot/i.test(el.textContent));
+      }
+      if (!anchor) return;
+
+      if (anchor.tagName === 'SELECT') anchor.style.display = 'none';
+      else anchor.innerHTML = '';
+
+      const talkBox = document.createElement('div');
+      talkBox.id = 'bot-trashtalk-box';
+      talkBox.innerHTML = '<div id="bot-trashtalk-speaker"></div><div id="bot-trashtalk-text"></div>';
+
+      roster = document.createElement('div');
+      roster.id = 'chinese-bot-roster';
+
+      anchor.insertAdjacentElement('afterend', talkBox);
+      talkBox.insertAdjacentElement('afterend', roster);
+    }
+
+    const activeId = (window.ACTIVE_GOMOKU_BOT || BOTS[4]).id;
+    roster.innerHTML = BOTS.map(b => `
+      <div class="cbot-card ${b.id === activeId ? 'active' : ''}" data-bot-id="${b.id}">
+        <div class="cbot-top">
+          <span>${b.name} — <span style="font-weight:400;color:#ccc">${b.title}</span></span>
+          <span class="cbot-elo">${b.elo}</span>
+        </div>
+        <div class="cbot-sub">
+          <span>${b.desc}</span>
+          <span class="cbot-wl">${getBotRecord(b.id)}</span>
+        </div>
+      </div>
+    `).join('');
+
+    roster.querySelectorAll('.cbot-card').forEach(card => {
+      card.onclick = () => selectBot(card.dataset.botId);
+    });
+  }
+
+  window.recordBotMatchResult = function (outcome) {
+    const bot = window.ACTIVE_GOMOKU_BOT;
+    if (!bot) return;
+    const all = loadStats();
+    if (!all[bot.id]) all[bot.id] = { w: 0, l: 0, d: 0 };
+    if (outcome === 'win') all[bot.id].w++;
+    else if (outcome === 'loss') all[bot.id].l++;
+    else all[bot.id].d++;
+    saveStats(all);
+    renderBotListUI();
+    showTrashTalk(outcome === 'win' ? 'lose' : 'win');
+  };
+
+  let moveCounter = 0;
+  let lastRecordedHash = '';
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('canvas, .cell, .board-cell, [data-r]')) {
+      moveCounter++;
+      if (moveCounter % 3 === 0) showTrashTalk('mid');
+    }
+    if (e.target.closest('button')) {
+      setTimeout(() => {
+        renderBotListUI();
+        if (!window.ACTIVE_GOMOKU_BOT) selectBot('chen-hao');
+      }, 60);
+    }
+  });
+
+  const statusObserver = new MutationObserver(() => {
+    const statusEl = document.querySelector('#status, #game-status, .status-text, #banner');
+    if (!statusEl) return;
+    const txt = statusEl.textContent.trim();
+    if (!txt || txt === lastRecordedHash) return;
+    if (/you win|black wins|victory/i.test(txt) && !/puzzle/i.test(txt)) {
+      lastRecordedHash = txt;
+      window.recordBotMatchResult('win');
+    } else if (/ai wins|white wins|bot wins|defeat|you lose/i.test(txt) && !/puzzle/i.test(txt)) {
+      lastRecordedHash = txt;
+      window.recordBotMatchResult('loss');
+    }
+  });
+  statusObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  renderBotListUI();
+  selectBot('chen-hao');
+})();
+</script>
