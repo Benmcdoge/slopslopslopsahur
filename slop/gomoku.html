@@ -3,8 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gomoku Arena — Play Online & vs Bots</title>
-  <script src="https://jsdelivr.net" onerror="this.onerror=null;this.src='https://unpkg.com';"></script>
+  <title>Gomoku (goated game)</title>
+  <script>
+    (function loadPeerJS() {
+      const cdns = [
+        'https://' + 'cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+        'https://' + 'https://unpkg.com',
+        'https://' + 'https://cloudflare.com'
+      ];
+      let idx = 0;
+      function tryNext() {
+        if (idx >= cdns.length) return;
+        const s = document.createElement('script');
+        s.src = cdns[idx++];
+        s.async = false;
+        s.onerror = tryNext;
+        document.head.appendChild(s);
+      }
+      tryNext();
+    })();
+  </script>
+
   <style>
     :root {
       --bg-dark: #161512;
@@ -80,7 +99,7 @@
   <header>
     <div class="logo">
       <div class="logo-icon"></div>
-      <span>GOMOKU ARENA</span>
+      <span>GOMOKU</span>
     </div>
     <div style="font-size: 0.85rem; color: var(--text-muted);">15×15 Standard • Swap2 Tournament Rules</div>
   </header>
@@ -1101,12 +1120,12 @@
       debug: 1,
       config: {
         iceServers: [
-          { urls: 'stun:https://google.com' },
-          { urls: 'stun:https://google.com' }
+          { urls: 'stun:' + 'https://google.com' },
+          { urls: 'stun:' + 'https://google.com' }
         ]
       }
     };
-
+    
     let joinTimeout = null;
 
     initPeerHost = function () {
