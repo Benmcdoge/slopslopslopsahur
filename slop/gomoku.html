@@ -2285,3 +2285,207 @@
   ];
   document.getElementById('puz-retry-btn')?.click();
 </script>
+<script>
+  (() => {
+    window.GOMOKU_BOTS = [
+      { id: "xiao-ming", name: "小明 (Xiǎo Míng) — Village Kid", elo: 400, depth: 1, mistakeRate: 0.55, aggro: 0.6, desc: "Just learned the rules; loves playing random corners." },
+      { id: "a-mei", name: "阿梅 (Ā Méi) — Tea House Novice", elo: 600, depth: 1, mistakeRate: 0.35, aggro: 0.8, desc: "Friendly casual player who misses diagonal threats." },
+      { id: "wang-shu", name: "王叔 (Wáng Shū) — Park Uncle", elo: 800, depth: 1, mistakeRate: 0.15, aggro: 0.7, desc: "Plays relaxed neighborhood games; defends basic fours." },
+      { id: "lin-xue", name: "林雪 (Lín Xuě) — Academy Student", elo: 1000, depth: 2, mistakeRate: 0.18, aggro: 1.0, desc: "Studies classic openings and builds steady lines." },
+      { id: "chen-hao", name: "陈浩 (Chén Hào) — Aggressive Tiger", elo: 1200, depth: 2, mistakeRate: 0.08, aggro: 1.5, desc: "All-out attacker who ignores defense to push threes." },
+      { id: "su-wan", name: "苏婉 (Sū Wǎn) — Bamboo Guardian", elo: 1350, depth: 2, mistakeRate: 0.04, aggro: 0.5, desc: "Patient defensive wall who shuts down open threes." },
+      { id: "zhao-yun", name: "赵云 (Zhào Yún) — Silver Spearman", elo: 1500, depth: 3, mistakeRate: 0.10, aggro: 1.2, desc: "Sharp tactical fighter who hunts for 4-3 forks." },
+      { id: "zhou-yu", name: "周瑜 (Zhōu Yú) — Red Cliff Strategist", elo: 1700, depth: 3, mistakeRate: 0.03, aggro: 1.1, desc: "Calculates multi-move traps across the center." },
+      { id: "li-bai", name: "李白 (Lǐ Bái) — Drunken Poet", elo: 1850, depth: 3, mistakeRate: 0.06, aggro: 1.4, desc: "Unpredictable, creative moves with sudden lethal strikes." },
+      { id: "zhuge-liang", name: "诸葛亮 (Zhūgě Liàng) — Sleeping Dragon", elo: 2050, depth: 4, mistakeRate: 0.02, aggro: 1.0, desc: "Master tactician who sees forced VCF sequences early." },
+      { id: "wu-qingyuan", name: "吴清源 (Wú Qīngyuán) — Go Saint", elo: 2250, depth: 4, mistakeRate: 0.0, aggro: 1.05, desc: "Near-flawless positional balance and lethal efficiency." },
+      { id: "dongfang-bubai", name: "东方不败 (Dōngfāng Bùbài) — Invincible East", elo: 2400, depth: 5, mistakeRate: 0.0, aggro: 1.15, desc: "Unforgiving grandmaster engine—one slip means defeat." }
+    ];
+
+    const botSelect = document.querySelector('#bot-select, #ai-difficulty, #difficulty, select[id*="bot"], select[id*="diff"]');
+    if (!botSelect) return;
+
+    botSelect.innerHTML = '';
+    window.GOMOKU_BOTS.forEach((b, idx) => {
+      const opt = document.createElement('option');
+      opt.value = b.id;
+      opt.textContent = `${b.name} (${b.elo})`;
+      if (idx === 4) opt.selected = true;
+      botSelect.appendChild(opt);
+    });
+
+    let bioBox = document.getElementById('bot-bio-box');
+    if (!bioBox) {
+      bioBox = document.createElement('div');
+      bioBox.id = 'bot-bio-box';
+      bioBox.style.cssText = 'font-size:0.78rem;color:#bababa;background:#1b1916;padding:7px 9px;border-radius:6px;border-left:3px solid #81b64c;margin-top:6px;line-height:1.35;';
+      botSelect.insertAdjacentElement('afterend', bioBox);
+    }
+
+    const updateBotUI = () => {
+      const bot = window.GOMOKU_BOTS.find(b => b.id === botSelect.value) || window.GOMOKU_BOTS[4];
+      window.ACTIVE_GOMOKU_BOT = bot;
+      bioBox.textContent = `${bot.name.split('—')[0].trim()} • Elo ${bot.elo}: ${bot.desc}`;
+      if (typeof state === 'object' && state) {
+        state.difficulty = bot.id;
+        state.aiDepth = bot.depth;
+      }
+    };
+
+    botSelect.addEventListener('change', updateBotUI);
+    updateBotUI();
+  })();
+</script>
+<script>
+  (() => {
+    const getActiveBot = () => window.ACTIVE_GOMOKU_BOT || window.GOMOKU_BOTS?.[4] || { depth: 2, mistakeRate: 0.08, aggro: 1.0 };
+
+    function evalLine(count, openEnds) {
+      if (count >= 5) return 1000000;
+      if (openEnds === 0) return 0;
+      if (count === 4) return openEnds === 2 ? 120000 : 18000;
+      if (count === 3) return openEnds === 2 ? 12000 : 1500;
+      if (count === 2) return openEnds === 2 ? 900 : 150;
+      return openEnds === 2 ? 60 : 15;
+    }
+
+    function scoreBoard(board, aiColor, aggro) {
+      const opp = aiColor === 1 ? 2 : 1;
+      const N = board.length;
+      const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+      let total = 0;
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const mult = p === aiColor ? aggro : -1.12;
+          for (const [dr, dc] of dirs) {
+            const pr = r - dr, pc = c - dc;
+            if (pr >= 0 && pr < N && pc >= 0 && pc < N && board[pr][pc] === p) continue;
+            let cnt = 0, nr = r, nc = c;
+            while (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === p) {
+              cnt++; nr += dr; nc += dc;
+            }
+            let open = 0;
+            if (pr >= 0 && pr < N && pc >= 0 && pc < N && board[pr][pc] === 0) open++;
+            if (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === 0) open++;
+            total += evalLine(cnt, open) * mult;
+          }
+        }
+      }
+      return total;
+    }
+
+    function getCandidates(board) {
+      const N = board.length, list = [], seen = new Set();
+      let hasStone = false;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (!board[r][c]) continue;
+          hasStone = true;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr < 0 || nr >= N || nc < 0 || nc >= N || board[nr][nc] !== 0) continue;
+              const k = nr * N + nc;
+              if (!seen.has(k)) { seen.add(k); list.push([nr, nc]); }
+            }
+          }
+        }
+      }
+      if (!hasStone) return [[Math.floor(N / 2), Math.floor(N / 2)]];
+      return list;
+    }
+
+    window.computeChineseBotMove = function (board, aiColor) {
+      const bot = getActiveBot();
+      const opp = aiColor === 1 ? 2 : 1;
+      const cands = getCandidates(board);
+      if (cands.length === 1) return cands[0];
+
+      // Immediate win or forced block check
+      for (const [r, c] of cands) {
+        board[r][c] = aiColor;
+        if (scoreBoard(board, aiColor, 1) >= 800000) { board[r][c] = 0; return [r, c]; }
+        board[r][c] = 0;
+      }
+      if (bot.mistakeRate < 0.45) {
+        for (const [r, c] of cands) {
+          board[r][c] = opp;
+          if (scoreBoard(board, opp, 1) >= 800000) { board[r][c] = 0; return [r, c]; }
+          board[r][c] = 0;
+        }
+      }
+
+      const scored = cands.map(([r, c]) => {
+        board[r][c] = aiColor;
+        const s = scoreBoard(board, aiColor, bot.aggro);
+        board[r][c] = 0;
+        return { r, c, s };
+      }).sort((a, b) => b.s - a.s);
+
+      // Lower-rated bots occasionally pick suboptimal candidate moves
+      if (Math.random() < bot.mistakeRate && scored.length > 2) {
+        const pick = scored[Math.min(scored.length - 1, 1 + Math.floor(Math.random() * 4))];
+        return [pick.r, pick.c];
+      }
+
+      const topK = scored.slice(0, bot.depth >= 4 ? 10 : 7);
+      const maxD = Math.min(bot.depth, 3);
+
+      function alphabeta(depth, alpha, beta, maximizing) {
+        const curScore = scoreBoard(board, aiColor, bot.aggro);
+        if (depth === 0 || Math.abs(curScore) >= 750000) return curScore;
+        const moves = getCandidates(board).slice(0, 8);
+        if (maximizing) {
+          let best = -Infinity;
+          for (const [r, c] of moves) {
+            board[r][c] = aiColor;
+            best = Math.max(best, alphabeta(depth - 1, alpha, beta, false));
+            board[r][c] = 0;
+            alpha = Math.max(alpha, best);
+            if (beta <= alpha) break;
+          }
+          return best;
+        } else {
+          let best = Infinity;
+          for (const [r, c] of moves) {
+            board[r][c] = opp;
+            best = Math.min(best, alphabeta(depth - 1, alpha, beta, true));
+            board[r][c] = 0;
+            beta = Math.min(beta, best);
+            if (beta <= alpha) break;
+          }
+          return best;
+        }
+      }
+
+      let bestMove = [topK[0].r, topK[0].c], bestVal = -Infinity;
+      for (const m of topK) {
+        board[m.r][m.c] = aiColor;
+        const val = alphabeta(maxD - 1, -Infinity, Infinity, false);
+        board[m.r][m.c] = 0;
+        if (val > bestVal) { bestVal = val; bestMove = [m.r, m.c]; }
+      }
+      return bestMove;
+    };
+
+    // Hook into existing AI move function automatically
+    const hookNames = ['getBestMove', 'findBestMove', 'aiMove', 'computeAIMove'];
+    for (const fn of hookNames) {
+      if (typeof window[fn] === 'function') {
+        const orig = window[fn];
+        window[fn] = function (b, col) {
+          const grid = Array.isArray(b) ? b : (typeof state !== 'undefined' ? state.board : null);
+          const turn = col || (typeof state !== 'undefined' ? state.turn : 2);
+          if (grid) {
+            const mv = window.computeChineseBotMove(grid, turn);
+            if (mv) return { r: mv[0], c: mv[1], row: mv[0], col: mv[1], 0: mv[0], 1: mv[1] };
+          }
+          return orig.apply(this, arguments);
+        };
+      }
+    }
+  })();
+</script>
