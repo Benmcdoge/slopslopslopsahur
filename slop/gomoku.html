@@ -2135,3 +2135,111 @@
     modeBar.querySelectorAll('button').forEach(b => { if (b !== puzTab) b.addEventListener('click', () => { puzTab.classList.remove('active'); togglePuzzleMode(false); }); });
   })();
 </script>
+<script>
+  (() => {
+    if (!window.GOMOKU_PUZZLES) return;
+
+    // Fix multi-move puzzles so every sequence produces a genuine 5-in-a-row
+    window.GOMOKU_PUZZLES[8] = {
+      name: "9. Two-Step VCF (Forced Win)", rating: 1120, turn: 1,
+      goal: "Black to move: Force White's block with a four, then win on the diagonal!",
+      b: "7,5;7,6;7,7;6,8;8,6;9,5",
+      w: "7,4;5,9;6,6;8,7",
+      seq: [[7,8], [7,9], [10,4]]
+    };
+    window.GOMOKU_PUZZLES[11] = {
+      name: "12. Sword Formation (2 Moves)", rating: 1300, turn: 1,
+      goal: "Black to move: Create a four to force White's reply, then unleash an open four!",
+      b: "7,5;7,6;7,7;6,8;8,8",
+      w: "7,4;5,8;6,6;8,7",
+      seq: [[7,8], [7,9], [9,8]]
+    };
+    window.GOMOKU_PUZZLES[14] = {
+      name: "15. Three-Move VCF Chain", rating: 1500, turn: 1,
+      goal: "Black to move: Execute a 3-move forced sequence ending in 5-in-a-row.",
+      b: "7,5;7,6;7,7;6,8;8,8;9,7;10,6",
+      w: "7,4;5,8;6,6;8,6;11,5",
+      seq: [[7,8], [7,9], [9,8], [10,8], [8,8]]
+    };
+
+    // Also hide bot personalities / move history while Puzzles tab is active
+    const puzTab = document.getElementById('mode-btn-puzzles');
+    const sidebar = document.querySelector('.sidebar');
+    if (!puzTab || !sidebar) return;
+
+    const puzPanel = document.getElementById('puz-panel');
+    const modeBar = puzTab.parentElement;
+    const extraPanels = [...sidebar.children].filter(
+      el => el !== modeBar && el !== puzPanel && !el.classList.contains('status-log') && el.tagName !== 'H1' && el.tagName !== 'HEADER'
+    );
+
+    const syncSidebar = (inPuzzles) => {
+      extraPanels.forEach(el => {
+        if (inPuzzles) {
+          if (!('puzPrev' in el.dataset)) el.dataset.puzPrev = el.style.display;
+          el.style.display = 'none';
+        } else if ('puzPrev' in el.dataset) {
+          el.style.display = el.dataset.puzPrev;
+        }
+      });
+    };
+
+    puzTab.addEventListener('click', () => syncSidebar(true));
+    modeBar.querySelectorAll('button').forEach(b => {
+      if (b !== puzTab) b.addEventListener('click', () => syncSidebar(false));
+    });
+  })();
+</script>
+<script>
+  (() => {
+    const select = document.getElementById('puz-select');
+    const fbEl = document.getElementById('puz-feedback');
+    const ratingEl = document.getElementById('puz-rating');
+    if (!select || !fbEl || !ratingEl || !window.GOMOKU_PUZZLES) return;
+
+    const COMPLETED_KEY = 'gomoku_puz_completed';
+    const getCompleted = () => new Set(JSON.parse(localStorage.getItem(COMPLETED_KEY) || '[]'));
+    const saveCompleted = (set) => localStorage.setItem(COMPLETED_KEY, JSON.stringify([...set]));
+
+    function refreshDropdownLabels() {
+      const done = getCompleted();
+      [...select.options].forEach((opt, i) => {
+        const p = window.GOMOKU_PUZZLES[i];
+        if (p) opt.textContent = `${done.has(i) ? '✅ ' : ''}${p.name} (${p.rating})`;
+      });
+    }
+    refreshDropdownLabels();
+
+    let preSolveRating = Number(ratingEl.textContent || 800);
+    const captureRating = () => { preSolveRating = Number(ratingEl.textContent || 800); };
+    select.addEventListener('change', captureRating);
+    document.getElementById('puz-retry-btn')?.addEventListener('click', captureRating);
+    document.getElementById('puz-next-btn')?.addEventListener('click', captureRating);
+    document.getElementById('mode-btn-puzzles')?.addEventListener('click', captureRating);
+
+    const observer = new MutationObserver(() => {
+      const idx = Number(select.value);
+      const txt = fbEl.textContent || '';
+      if (!txt.startsWith('✅ Solved') && !txt.startsWith('✅ Brilliant')) return;
+
+      const done = getCompleted();
+      if (done.has(idx)) {
+        // Revert any rating gain if this puzzle was already completed before
+        if (Number(ratingEl.textContent) > preSolveRating) {
+          ratingEl.textContent = preSolveRating;
+          localStorage.setItem('gomoku_puz_rating', preSolveRating);
+        }
+        if (!txt.includes('Already completed')) {
+          fbEl.textContent = '✅ Solved! (Already completed — no extra Elo). Click Next!';
+        }
+      } else {
+        done.add(idx);
+        saveCompleted(done);
+        preSolveRating = Number(ratingEl.textContent);
+        refreshDropdownLabels();
+      }
+    });
+
+    observer.observe(fbEl, { childList: true, characterData: true, subtree: true });
+  })();
+</script>
