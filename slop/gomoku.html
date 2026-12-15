@@ -3169,3 +3169,238 @@ window.GOMOKU_BOTS.push(
   };
 })();
 </script>
+<script>
+(() => {
+  const maxId = window.setInterval(() => {}, 99999);
+  for (let i = 1; i <= maxId; i++) window.clearInterval(i);
+  document.querySelectorAll('#chinese-bot-roster, #bot-trashtalk-box, #bot-bio-box, #live-bot-taunt-bar').forEach(el => el.remove());
+
+  window.NEW_CHINESE_BOTS = [
+    {
+      id: 'xiao-ming', name: '小明 (Xiǎo Míng)', elo: 400, avatar: '🧒🏻',
+      desc: 'Village Kid • Loves playing random corners.',
+      depth: 1, randomness: 0.72, aggression: 0.65,
+      taunts: {
+        start: '我刚学会五子棋，让让我！(I just learned Gomoku—go easy on me!)',
+        mid: '咦？这个地方看起来不错！(Ooh, this spot looks shiny!)',
+        win: '耶！我赢了！我要去告诉奶奶！(Yay! I won! I\'m telling Grandma!)',
+        lose: '呜哇，不算数，再来一局！(Waaah, doesn\'t count, rematch!)'
+      }
+    },
+    {
+      id: 'a-mei', name: '阿梅 (Ā Méi)', elo: 600, avatar: '🍵',
+      desc: 'Tea House Novice • Misses diagonal threats.',
+      depth: 1, randomness: 0.45, aggression: 0.85,
+      taunts: {
+        start: '先喝杯茶，慢慢下。(Have some tea first, no rush.)',
+        mid: '哎呀，刚才没看斜线……(Oops, I didn\'t look at the diagonal...)',
+        win: '茶凉之前刚好赢了！(Won before the tea got cold!)',
+        lose: '你下得真好，我还需要多练练。(You play so well, I need more practice.)'
+      }
+    },
+    {
+      id: 'wang-shu', name: '王叔 (Wáng Shū)', elo: 850, avatar: '👴🏻',
+      desc: 'Park Uncle • Plays relaxed neighborhood games.',
+      depth: 1, randomness: 0.25, aggression: 0.9,
+      taunts: {
+        start: '公园里大爷我还没输过几盘呢。(I rarely lose down at the park.)',
+        mid: '嗯……这步棋有点意思。(Hmm... this move has some flavor.)',
+        win: '姜还是老的辣！回家再练两年吧。(Old ginger is spicier! Practice two more years!)',
+        lose: '好小子，有点本事，大爷服了！(Not bad kid—I respect it!)'
+      }
+    },
+    {
+      id: 'lin-xue', name: '林雪 (Lín Xuě)', elo: 1050, avatar: '📚',
+      desc: 'Academy Student • Studies classic openings.',
+      depth: 2, randomness: 0.18, aggression: 1.0,
+      taunts: {
+        start: '棋谱我都背熟了，请指教。(I\'ve memorized the opening manuals.)',
+        mid: '按照定式，这里应该占住中心。(Control the center per theory.)',
+        win: '基本功决定胜负。(Fundamentals decide the match.)',
+        lose: '我要把这盘棋记进笔记里复盘。(Recording this in my notebook.)'
+      }
+    },
+    {
+      id: 'chen-hao', name: '陈浩 (Chén Hào)', elo: 1250, avatar: '🐯',
+      desc: 'Aggressive Tiger • Pushes threes relentlessly.',
+      depth: 2, randomness: 0.08, aggression: 1.5,
+      taunts: {
+        start: '防守是懦夫的行为，看我猛攻！(Defense is for cowards—watch my attack!)',
+        mid: '接招吧！我的连三来了！(Take this! Here comes my triple threat!)',
+        win: '哈哈！在绝对的攻势面前你毫无还手之力！(Pure aggression wins!)',
+        lose: '可恶，下次我进攻只会更狠！(Next time I\'ll attack twice as hard!)'
+      }
+    },
+    {
+      id: 'su-wan', name: '苏婉 (Sū Wǎn)', elo: 1400, avatar: '🎋',
+      desc: 'Bamboo Guardian • Shuts down open threes.',
+      depth: 2, randomness: 0.04, aggression: 0.65,
+      taunts: {
+        start: '静如竹林，休想轻易突破。(Calm as bamboo—you won\'t break through.)',
+        mid: '你的每一条线，我都替你封死了。(Every line you build, I\'ll seal shut.)',
+        win: '急躁的人总会自己露出破绽。(Impatient players expose their weaknesses.)',
+        lose: '你的攻势如疾风骤雨，佩服。(Like a sudden storm—well played.)'
+      }
+    }
+  ];
+})();
+</script>
+<script>
+(() => {
+  window.NEW_CHINESE_BOTS.push(
+    {
+      id: 'zhao-yun', name: '赵云 (Zhào Yún)', elo: 1600, avatar: '⚔️',
+      desc: 'Silver Spearman • Hunts for 4-3 forks.',
+      depth: 2, randomness: 0.02, aggression: 1.35,
+      taunts: {
+        start: '常山赵子龙在此，亮出招式吧！(Zhao Yun is here—show me your moves!)',
+        mid: '银枪所指，四三杀机已现！(A 4-3 fork awakens!)',
+        win: '七进七出，无人可挡！(Seven charges in and out—unstoppable!)',
+        lose: '痛快！能破我枪阵者，你是第一人！(You broke my spear formation!)'
+      }
+    },
+    {
+      id: 'zhou-yu', name: '周瑜 (Zhōu Yú)', elo: 1750, avatar: '🔥',
+      desc: 'Red Cliff Strategist • Multi-move center traps.',
+      depth: 3, randomness: 0.03, aggression: 1.15,
+      taunts: {
+        start: '谈笑间，便可定你胜负。(Your fate is already decided.)',
+        mid: '你已经踏入我的连环计了。(You stepped into my chained stratagem.)',
+        win: '东风已起，胜局已定。(The east wind blows—victory is mine.)',
+        lose: '竟比我还算深一步！(You calculated one step deeper than me!)'
+      }
+    },
+    {
+      id: 'li-bai', name: '李白 (Lǐ Bái)', elo: 1900, avatar: '🍶',
+      desc: 'Drunken Poet • Creative, sudden lethal strikes.',
+      depth: 3, randomness: 0.04, aggression: 1.45,
+      taunts: {
+        start: '斗酒诗百篇，落子惊风雨！(A jug of wine and a lethal move!)',
+        mid: '这一子，天马行空！(This stone flies across the sky!)',
+        win: '十步杀一人，千里不留行！(One strike in ten steps!)',
+        lose: '醉了醉了，今日棋逢对手！(Too drunk—today I met my equal!)'
+      }
+    },
+    {
+      id: 'zhuge-liang', name: '诸葛亮 (Zhūgě Liàng)', elo: 2100, avatar: '🪶',
+      desc: 'Sleeping Dragon • Deep positional control.',
+      depth: 3, randomness: 0.0, aggression: 1.05,
+      taunts: {
+        start: '运筹帷幄之中，决胜五子之外。(Planning inside the tent.)',
+        mid: '此局走势，尽在亮之掌握。(The flow is within my grasp.)',
+        win: '天意如此，不必强求。(Such is destiny.)',
+        lose: '阁下棋艺超群。(Your skill is extraordinary.)'
+      }
+    },
+    {
+      id: 'wu-qingyuan', name: '吴清源 (Wú Qīngyuán)', elo: 2300, avatar: '☯️',
+      desc: 'Go Saint • Near-flawless balance and efficiency.',
+      depth: 3, randomness: 0.0, aggression: 1.1,
+      taunts: {
+        start: '棋道追求全局的和谐与平衡。(Seeking harmony and balance.)',
+        mid: '看似平淡，实则牵动全局。(Quiet yet governs the entire board.)',
+        win: '每一步都走在最自然的位置上。(Every stone landed naturally.)',
+        lose: '后生可畏，超越定式。(Remarkable—beyond theory.)'
+      }
+    },
+    {
+      id: 'dongfang-bubai', name: '东方不败 (Dōngfāng Bùbài)', elo: 2500, avatar: '👑',
+      desc: 'Invincible East • Punishes every single mistake.',
+      depth: 4, randomness: 0.0, aggression: 1.2,
+      taunts: {
+        start: '日出东方，唯我不败！(I am invincible! You won\'t last three moves.)',
+        mid: '太慢了！你的棋路破绽百出！(Too slow! Full of holes!)',
+        win: '天下第一，岂是你能撼动的？(#1 under Heaven!)',
+        lose: '不可能！！我怎么会败？！(IMPOSSIBLE!! How could I lose?!)'
+      }
+    }
+  );
+
+  BOTS.length = 0;
+  BOTS.push(...window.NEW_CHINESE_BOTS);
+  state.selectedBot = BOTS[4];
+})();
+</script>
+<script>
+(() => {
+  const STATS_KEY = 'gomoku_chinese_bot_wl_v3';
+  const loadStats = () => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch { return {}; } };
+  const saveStats = (s) => { try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch {} };
+
+  function getRecordBadge(botId) {
+    const r = loadStats()[botId] || { w: 0, l: 0 };
+    const total = r.w + r.l;
+    const pct = total ? Math.round((r.w / total) * 100) : 0;
+    return `${r.w}W - ${r.l}L (${pct}%)`;
+  }
+
+  const botListEl = document.getElementById('bot-list');
+  let tauntBox = document.getElementById('cbot-taunt-banner');
+  if (botListEl) {
+    botListEl.style.display = 'flex';
+    if (!tauntBox) {
+      tauntBox = document.createElement('div');
+      tauntBox.id = 'cbot-taunt-banner';
+      tauntBox.style.cssText = 'background:#1b1916;border-left:3px solid #e09f3e;border-radius:6px;padding:8px 10px;font-size:0.8rem;color:#f3e9d2;line-height:1.35;margin-bottom:6px;';
+      botListEl.parentElement.insertBefore(tauntBox, botListEl);
+    }
+  }
+
+  function setBotTaunt(kind) {
+    const bot = state.selectedBot || BOTS[4];
+    const line = bot.taunts?.[kind] || bot.taunts?.start || '';
+    if (tauntBox) {
+      tauntBox.innerHTML = `<div style="font-weight:700;color:#e09f3e;font-size:0.75rem;margin-bottom:2px;">💬 ${bot.name} (${bot.elo})</div><div>${line}</div>`;
+    }
+    const oppSub = document.getElementById('opp-sub');
+    if (oppSub && state.mode === 'bot' && !state.botThinking) {
+      oppSub.textContent = line;
+    }
+  }
+
+  function renderChineseBotCards() {
+    if (!botListEl) return;
+    botListEl.innerHTML = '';
+    BOTS.forEach(bot => {
+      const card = document.createElement('div');
+      card.className = 'bot-card' + (bot.id === state.selectedBot.id ? ' selected' : '');
+      card.innerHTML = `<div class="avatar">${bot.avatar}</div><div class="bot-meta"><div class="bot-header"><span class="bot-name">${bot.name}</span><span class="bot-elo">ELO ${bot.elo}</span></div><div class="bot-desc" style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span>${bot.desc}</span><span style="color:#81b64c;font-weight:700;white-space:nowrap;">${getRecordBadge(bot.id)}</span></div></div>`;
+      card.onclick = () => {
+        state.selectedBot = bot;
+        renderChineseBotCards();
+        updateUI();
+        setBotTaunt('start');
+      };
+      botListEl.appendChild(card);
+    });
+  }
+
+  let recordedGame = false;
+  const prevUpdateUI = updateUI;
+  updateUI = function () {
+    prevUpdateUI.apply(this, arguments);
+    if (state.mode === 'bot' && !state.botThinking) {
+      const kind = !state.gameOver
+        ? (state.history.length === 0 ? 'start' : 'mid')
+        : (state.winLine && state.history[state.history.length - 1]?.color === state.myColor ? 'lose' : 'win');
+      setBotTaunt(kind);
+    }
+    if (!state.gameOver) {
+      recordedGame = false;
+    } else if (!recordedGame && state.mode === 'bot' && state.winLine) {
+      recordedGame = true;
+      const last = state.history[state.history.length - 1];
+      const stats = loadStats();
+      const id = state.selectedBot.id;
+      if (!stats[id]) stats[id] = { w: 0, l: 0 };
+      if (last && last.color === state.myColor) stats[id].w++;
+      else stats[id].l++;
+      saveStats(stats);
+      renderChineseBotCards();
+    }
+  };
+
+  renderChineseBotCards();
+  startBotGame();
+})();
+</script>
