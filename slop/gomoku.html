@@ -2648,7 +2648,9 @@ window.GOMOKU_BOTS.push(
 </script>
 <script>
 (() => {
-  const BOTS = window.GOMOKU_BOTS;
+  const BOTS = window.GOMOKU_BOTS || [];
+  if (!BOTS.length) return;
+
   const STATS_KEY = 'gomoku_chinese_bot_stats_v1';
   const loadStats = () => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch { return {}; } };
   const saveStats = (s) => { try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch {} };
@@ -2683,19 +2685,33 @@ window.GOMOKU_BOTS.push(
     showTrashTalk('start');
   }
 
+  function findPersonalityContainer() {
+    // 1. Look for the exact heading "Select Opponent Personality"
+    const headings = Array.from(document.querySelectorAll('div, label, span, h2, h3, h4, p'))
+      .filter(el => el.children.length === 0 && /select\s*opponent\s*personality/i.test(el.textContent.trim()));
+    if (headings.length && headings[0].nextElementSibling) {
+      return headings[0].nextElementSibling;
+    }
+    // 2. Fallback: find the scrollable list containing Mochi / Pip / Kenji / Sora
+    const mochiEl = Array.from(document.querySelectorAll('div, span, h3, h4, strong'))
+      .find(el => el.children.length === 0 && el.textContent.trim() === 'Mochi');
+    if (mochiEl) {
+      let p = mochiEl.parentElement;
+      while (p && p !== document.body) {
+        if (p.textContent.includes('Pip') && p.textContent.includes('Kenji')) return p;
+        p = p.parentElement;
+      }
+    }
+    return null;
+  }
+
   function renderBotListUI() {
     let roster = document.getElementById('chinese-bot-roster');
     if (!roster) {
-      const oldSel = document.querySelector('#bot-select, #ai-difficulty, #difficulty, select[id*="bot"], select[id*="diff"]');
-      let anchor = oldSel;
-      if (!anchor) {
-        const candidates = Array.from(document.querySelectorAll('select, .bot-list, .difficulty-options, #bot-panel, #ai-panel'));
-        anchor = candidates.find(el => /easy|medium|hard|beginner|master|bot/i.test(el.textContent));
-      }
-      if (!anchor) return;
+      const oldBox = findPersonalityContainer();
+      if (!oldBox) return;
 
-      if (anchor.tagName === 'SELECT') anchor.style.display = 'none';
-      else anchor.innerHTML = '';
+      oldBox.style.display = 'none';
 
       const talkBox = document.createElement('div');
       talkBox.id = 'bot-trashtalk-box';
@@ -2704,7 +2720,7 @@ window.GOMOKU_BOTS.push(
       roster = document.createElement('div');
       roster.id = 'chinese-bot-roster';
 
-      anchor.insertAdjacentElement('afterend', talkBox);
+      oldBox.insertAdjacentElement('afterend', talkBox);
       talkBox.insertAdjacentElement('afterend', roster);
     }
 
@@ -2713,7 +2729,7 @@ window.GOMOKU_BOTS.push(
       <div class="cbot-card ${b.id === activeId ? 'active' : ''}" data-bot-id="${b.id}">
         <div class="cbot-top">
           <span>${b.name} — <span style="font-weight:400;color:#ccc">${b.title}</span></span>
-          <span class="cbot-elo">${b.elo}</span>
+          <span class="cbot-elo">ELO ${b.elo}</span>
         </div>
         <div class="cbot-sub">
           <span>${b.desc}</span>
@@ -2774,3 +2790,4 @@ window.GOMOKU_BOTS.push(
   selectBot('chen-hao');
 })();
 </script>
+
