@@ -1937,3 +1937,201 @@
     initGlobalChat();
   })();
 </script>
+<style>
+  .puz-panel { display: none; flex-direction: column; gap: 10px; padding: 12px; background: #22201d; border-radius: 8px; border: 1px solid #383531; }
+  .puz-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 700; }
+  .puz-badge { background: #2e2b27; padding: 4px 8px; border-radius: 6px; color: #81b64c; border: 1px solid #403d39; }
+  .puz-goal { font-size: 0.86rem; color: #f1f1f1; background: #1b1916; padding: 9px 10px; border-radius: 6px; border-left: 3px solid #81b64c; line-height: 1.35; }
+  .puz-feedback { font-size: 0.82rem; min-height: 20px; font-weight: 600; color: #bababa; }
+  .puz-feedback.ok { color: #81b64c; }
+  .puz-feedback.err { color: #e05a47; }
+  .puz-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+  .puz-controls button, .puz-select { flex: 1; padding: 7px 9px; font-size: 0.8rem; border-radius: 6px; background: #2c2925; color: #fff; border: 1px solid #45413c; cursor: pointer; font-weight: 600; }
+  .puz-controls button:hover { background: #383530; border-color: #81b64c; }
+  #puz-canvas { display: none; width: 100%; max-width: 560px; aspect-ratio: 1/1; border-radius: 8px; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.45); background: #dcb35c; }
+</style>
+<script>
+  (() => {
+    document.querySelectorAll('#puz-panel, #puz-canvas, #mode-btn-puzzles').forEach(e => e.remove());
+    const sidebar = document.querySelector('.sidebar');
+    if (!sidebar) return;
+
+    const modeBar = sidebar.querySelector('.mode-tabs, .tabs, .btn-group') || sidebar.children[1] || sidebar.firstElementChild;
+    const puzTab = document.createElement('button');
+    puzTab.type = 'button';
+    puzTab.id = 'mode-btn-puzzles';
+    puzTab.className = modeBar.querySelector('button')?.className || 'btn';
+    puzTab.textContent = 'Puzzles';
+    modeBar.appendChild(puzTab);
+
+    const panel = document.createElement('div');
+    panel.id = 'puz-panel';
+    panel.className = 'puz-panel';
+    panel.innerHTML = `
+      <div class="puz-header">
+        <span id="puz-title">Puzzle #1</span>
+        <span class="puz-badge">⭐ <span id="puz-rating">800</span> &nbsp;|&nbsp; 🔥 <span id="puz-streak">0</span></span>
+      </div>
+      <select id="puz-select" class="puz-select"></select>
+      <div class="puz-goal" id="puz-goal">Find the winning move!</div>
+      <div class="puz-feedback" id="puz-feedback">Click an intersection on the board.</div>
+      <div class="puz-controls">
+        <button type="button" id="puz-hint-btn">💡 Hint</button>
+        <button type="button" id="puz-retry-btn">🔄 Retry</button>
+        <button type="button" id="puz-next-btn" style="background:#81b64c;color:#111;">Next ➔</button>
+      </div>`;
+    modeBar.insertAdjacentElement('afterend', panel);
+
+    const mainBoard = document.querySelector('#board, .board, canvas');
+    const boardWrap = mainBoard?.parentElement || document.body;
+    const puzCanvas = document.createElement('canvas');
+    puzCanvas.id = 'puz-canvas';
+    puzCanvas.width = 600;
+    puzCanvas.height = 600;
+    boardWrap.appendChild(puzCanvas);
+  })();
+</script>
+<script>
+  window.GOMOKU_PUZZLES = [
+    { name: "1. Complete the Five (Beginner)", rating: 600, turn: 1, goal: "Black to move: Complete 5-in-a-row immediately.", b: "7,4;7,5;7,6;7,7", w: "6,4;6,5;6,6;8,7", seq: [[7,8]] },
+    { name: "2. Diagonal Strike (Beginner)", rating: 650, turn: 1, goal: "Black to move: Spot the diagonal 5-in-a-row.", b: "4,4;5,5;6,6;8,8", w: "4,5;5,6;6,7;7,6", seq: [[7,7]] },
+    { name: "3. Emergency Block (Beginner)", rating: 700, turn: 1, goal: "White threatens 5! Block the winning square.", b: "7,7;8,6;6,8", w: "5,4;5,5;5,6;5,7", seq: [[5,8]] },
+    { name: "4. Unstoppable Open Four", rating: 780, turn: 1, goal: "Black to move: Create an open four with two winning ends.", b: "7,6;7,7;7,8", w: "6,6;6,7;8,8;9,9", seq: [[7,9]] },
+    { name: "5. The 3x3 Double Threat", rating: 850, turn: 1, goal: "Black to move: Fork White with two simultaneous open threes.", b: "7,6;7,8;6,7;8,7", w: "5,5;9,9;6,6;8,8", seq: [[7,7]] },
+    { name: "6. Classic 4-3 Fork", rating: 920, turn: 1, goal: "Black to move: Make a four and an open three at once.", b: "7,5;7,6;7,7;6,8;8,8", w: "7,4;5,8;9,8;6,6", seq: [[7,8]] },
+    { name: "7. Broken Four Surprise", rating: 980, turn: 1, goal: "Black to move: Bridge the gap to create an open four.", b: "7,4;7,5;7,7", w: "6,5;6,6;8,5;8,7", seq: [[7,6]] },
+    { name: "8. Counter-Attack Block", rating: 1040, turn: 1, goal: "Stop White's open three while building your own threat.", b: "6,6;7,6;8,6", w: "5,7;5,8;5,9", seq: [[5,6]] },
+    { name: "9. Two-Step VCF (Forced Win)", rating: 1120, turn: 1, goal: "Black to move: Win in 2 moves using continuous fours.", b: "7,5;7,6;7,7;6,9;8,9", w: "7,4;5,9;6,6;8,7", seq: [[7,8], [7,9], [9,9]] },
+    { name: "10. L-Shape Double Three", rating: 1180, turn: 1, goal: "Black to move: Find the corner pivot that creates two open threes.", b: "6,5;7,5;8,6;8,7", w: "5,5;8,5;6,7;7,8", seq: [[8,5]] },
+    { name: "11. Diagonal 4-3 Ambush", rating: 1240, turn: 1, goal: "Black to move: Force a block and win on the diagonal.", b: "5,5;6,6;7,7;8,6;9,5", w: "4,4;7,8;6,8;10,4", seq: [[8,8]] },
+    { name: "12. Sword Formation (2 Moves)", rating: 1300, turn: 1, goal: "Black to move: Force White's reply, then unleash a 4-3 fork.", b: "7,6;7,7;7,8;6,9;5,9", w: "7,5;4,9;8,8;6,6", seq: [[7,9], [7,10], [8,9]] },
+    { name: "13. Split-Line Fork", rating: 1360, turn: 1, goal: "Black to move: Connect two broken lines into a double threat.", b: "6,5;6,7;5,6;8,6", w: "6,4;4,6;7,7;5,8", seq: [[6,6]] },
+    { name: "14. Star Point Squeeze", rating: 1420, turn: 1, goal: "Black to move: Play the sole move that gives White zero defense.", b: "7,7;6,8;8,6;6,6;8,8", w: "5,9;9,5;5,5;7,6", seq: [[7,8]] },
+    { name: "15. Three-Move VCF Chain", rating: 1500, turn: 1, goal: "Black to move: Execute a 3-move forced winning sequence.", b: "7,5;7,6;7,7;6,8;5,8;8,9;9,9", w: "7,4;4,8;10,9;6,6;8,6", seq: [[7,8], [7,9], [7,8], [8,8], [7,8]] },
+    { name: "16. Grandmaster Double-4", rating: 1600, turn: 1, goal: "Black to move: Create two fours in a single move!", b: "7,5;7,6;7,8;5,7;6,7;8,7", w: "7,4;7,9;4,7;9,7;6,6", seq: [[7,7]] }
+  ];
+</script>
+<script>
+  (() => {
+    const puzTab = document.getElementById('mode-btn-puzzles');
+    const panel = document.getElementById('puz-panel');
+    const canvas = document.getElementById('puz-canvas');
+    const select = document.getElementById('puz-select');
+    const goalEl = document.getElementById('puz-goal');
+    const titleEl = document.getElementById('puz-title');
+    const fbEl = document.getElementById('puz-feedback');
+    const ratingEl = document.getElementById('puz-rating');
+    const streakEl = document.getElementById('puz-streak');
+    if (!puzTab || !canvas || !window.GOMOKU_PUZZLES) return;
+
+    const ctx = canvas.getContext('2d');
+    const SIZE = 15, PAD = 32, STEP = (600 - PAD * 2) / (SIZE - 1);
+    let idx = 0, step = 0, grid = [], lastMove = null, hintMove = null, solved = false, failedOnce = false;
+    let rating = Number(localStorage.getItem('gomoku_puz_rating') || 800), streak = 0;
+
+    const parsePts = (s) => s ? s.split(';').map(p => p.split(',').map(Number)) : [];
+    const setFb = (txt, cls = '') => { fbEl.textContent = txt; fbEl.className = 'puz-feedback ' + cls; };
+
+    window.GOMOKU_PUZZLES.forEach((p, i) => {
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = `${p.name} (${p.rating})`;
+      select.appendChild(opt);
+    });
+
+    function loadPuzzle(i) {
+      idx = (i + window.GOMOKU_PUZZLES.length) % window.GOMOKU_PUZZLES.length;
+      select.value = idx;
+      const p = window.GOMOKU_PUZZLES[idx];
+      grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+      parsePts(p.b).forEach(([r, c]) => grid[r][c] = 1);
+      parsePts(p.w).forEach(([r, c]) => grid[r][c] = 2);
+      step = 0; lastMove = null; hintMove = null; solved = false; failedOnce = false;
+      titleEl.textContent = `Puzzle #${idx + 1} • Rated ${p.rating}`;
+      goalEl.textContent = p.goal;
+      ratingEl.textContent = rating; streakEl.textContent = streak;
+      setFb('Your turn (Black). Find the best move!');
+      draw();
+    }
+
+    function draw() {
+      ctx.fillStyle = '#dcb35c'; ctx.fillRect(0, 0, 600, 600);
+      ctx.strokeStyle = '#3b2b13'; ctx.lineWidth = 1.2;
+      for (let i = 0; i < SIZE; i++) {
+        const pos = PAD + i * STEP;
+        ctx.beginPath(); ctx.moveTo(PAD, pos); ctx.lineTo(600 - PAD, pos); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pos, PAD); ctx.lineTo(pos, 600 - PAD); ctx.stroke();
+      }
+      [[3,3],[3,11],[7,7],[11,3],[11,11]].forEach(([r,c]) => {
+        ctx.fillStyle = '#3b2b13'; ctx.beginPath(); ctx.arc(PAD + c * STEP, PAD + r * STEP, 4, 0, Math.PI * 2); ctx.fill();
+      });
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+        if (!grid[r][c]) continue;
+        const x = PAD + c * STEP, y = PAD + r * STEP;
+        ctx.beginPath(); ctx.arc(x, y, STEP * 0.43, 0, Math.PI * 2);
+        ctx.fillStyle = grid[r][c] === 1 ? '#181818' : '#f7f7f7'; ctx.fill();
+        ctx.strokeStyle = '#222'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      if (lastMove) {
+        ctx.strokeStyle = '#81b64c'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(PAD + lastMove[1] * STEP, PAD + lastMove[0] * STEP, STEP * 0.2, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (hintMove && !solved) {
+        ctx.strokeStyle = '#e05a47'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(PAD + hintMove[1] * STEP, PAD + hintMove[0] * STEP, STEP * 0.46, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    canvas.onclick = (e) => {
+      if (solved) return;
+      const rect = canvas.getBoundingClientRect();
+      const c = Math.round(((e.clientX - rect.left) * (600 / rect.width) - PAD) / STEP);
+      const r = Math.round(((e.clientY - rect.top) * (600 / rect.height) - PAD) / STEP);
+      if (r < 0 || r >= SIZE || c < 0 || c >= SIZE || grid[r][c] !== 0) return;
+
+      const p = window.GOMOKU_PUZZLES[idx];
+      const [expR, expC] = p.seq[step];
+      if (r === expR && c === expC) {
+        grid[r][c] = 1; lastMove = [r, c]; hintMove = null; step++;
+        draw();
+        if (step >= p.seq.length) {
+          solved = true;
+          if (!failedOnce) { rating += 12; streak++; localStorage.setItem('gomoku_puz_rating', rating); }
+          ratingEl.textContent = rating; streakEl.textContent = streak;
+          setFb(failedOnce ? '✅ Solved! Click Next for another puzzle.' : '✅ Brilliant! +12 Rating. Click Next!', 'ok');
+        } else {
+          setFb('✅ Good move! Opponent responds...', 'ok');
+          setTimeout(() => {
+            const [oppR, oppC] = p.seq[step];
+            grid[oppR][oppC] = 2; lastMove = [oppR, oppC]; step++; draw();
+            setFb('Your turn! Finish the sequence.');
+          }, 350);
+        }
+      } else {
+        if (!failedOnce) { failedOnce = true; streak = 0; rating = Math.max(400, rating - 8); localStorage.setItem('gomoku_puz_rating', rating); ratingEl.textContent = rating; streakEl.textContent = streak; }
+        setFb('❌ Not the strongest move. Try again or click Hint!', 'err');
+      }
+    };
+
+    select.onchange = () => loadPuzzle(Number(select.value));
+    document.getElementById('puz-hint-btn').onclick = () => { if (!solved) { hintMove = window.GOMOKU_PUZZLES[idx].seq[step]; draw(); setFb('💡 Target square highlighted in red!'); } };
+    document.getElementById('puz-retry-btn').onclick = () => loadPuzzle(idx);
+    document.getElementById('puz-next-btn').onclick = () => loadPuzzle(idx + 1);
+
+    const otherBoards = [...canvas.parentElement.children].filter(el => el !== canvas && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE');
+    const modeBar = puzTab.parentElement;
+
+    function togglePuzzleMode(active) {
+      panel.style.display = active ? 'flex' : 'none';
+      canvas.style.display = active ? 'block' : 'none';
+      otherBoards.forEach(el => { if (active) { el.dataset.prevDisp = el.style.display; el.style.display = 'none'; } else if ('prevDisp' in el.dataset) el.style.display = el.dataset.prevDisp; });
+      if (active) { if (typeof cleanupPeer === 'function') cleanupPeer(); loadPuzzle(idx); }
+    }
+
+    puzTab.onclick = () => {
+      modeBar.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      puzTab.classList.add('active');
+      togglePuzzleMode(true);
+    };
+    modeBar.querySelectorAll('button').forEach(b => { if (b !== puzTab) b.addEventListener('click', () => { puzTab.classList.remove('active'); togglePuzzleMode(false); }); });
+  })();
+</script>
