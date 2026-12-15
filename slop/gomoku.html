@@ -1367,3 +1367,125 @@
     };
   })();
 </script>
+<!-- Paste at Very Bottom: Fix STUN Server ICE Parsing -->
+<script>
+  (() => {
+    const host1 = ['stun', 'l', 'google', 'com'].join('.');
+    const host2 = ['stun1', 'l', 'google', 'com'].join('.');
+    const peerConfig = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: 'stun:' + host1 + ':19302' },
+          { urls: 'stun:' + host2 + ':19302' }
+        ]
+      }
+    };
+
+    let joinTimeout = null;
+
+    initPeerHost = function () {
+      if (typeof Peer === 'undefined') {
+        setStatus('Multiplayer library still loading—wait 2 seconds and try again.');
+        return;
+      }
+      cleanupPeer();
+      if (joinTimeout) clearTimeout(joinTimeout);
+
+      state.mode = 'multi';
+      state.isHost = true;
+      state.roomCode = generateRoomCode();
+
+      document.getElementById('multi-setup').style.display = 'none';
+      document.getElementById('multi-lobby').style.display = 'flex';
+      document.getElementById('display-room-code').textContent = state.roomCode;
+      document.getElementById('multi-conn-status').textContent = 'Registering room on server...';
+
+      state.peer = new Peer('gomoku-arena-' + state.roomCode, peerConfig);
+
+      state.peer.on('open', () => {
+        document.getElementById('multi-conn-status').textContent = 'Room active! Waiting for opponent...';
+        setStatus(`Room ${state.roomCode} ready. Share the 5-character code!`);
+      });
+
+      state.peer.on('connection', (c) => {
+        if (state.conn && state.conn.open) {
+          c.close();
+          return;
+        }
+        state.conn = c;
+        setupConnectionEvents();
+      });
+
+      state.peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') {
+          initPeerHost();
+          return;
+        }
+        document.getElementById('multi-conn-status').textContent = 'Server error: ' + err.type;
+        setStatus('Could not create room (' + err.type + ').');
+      });
+    };
+
+    initPeerJoin = function (rawCode) {
+      if (typeof Peer === 'undefined') {
+        setStatus('Multiplayer library still loading—wait 2 seconds and try again.');
+        return;
+      }
+      const code = (rawCode || '').trim().toUpperCase();
+      if (!/^[A-Z0-9]{5}$/.test(code)) {
+        setStatus('Room code must be an exact 5-character code.');
+        return;
+      }
+
+      cleanupPeer();
+      if (joinTimeout) clearTimeout(joinTimeout);
+
+      state.mode = 'multi';
+      state.isHost = false;
+      state.roomCode = code;
+
+      document.getElementById('multi-setup').style.display = 'none';
+      document.getElementById('multi-lobby').style.display = 'flex';
+      document.getElementById('display-room-code').textContent = state.roomCode;
+      document.getElementById('multi-conn-status').textContent = 'Connecting to room ' + code + '...';
+      setStatus('Searching for room ' + code + '...');
+
+      state.peer = new Peer(peerConfig);
+
+      const failRoomNotFound = (reason) => {
+        if (joinTimeout) clearTimeout(joinTimeout);
+        cleanupPeer();
+        document.getElementById('multi-setup').style.display = 'flex';
+        document.getElementById('multi-lobby').style.display = 'none';
+        setStatus(reason);
+      };
+
+      state.peer.on('open', () => {
+        state.conn = state.peer.connect('gomoku-arena-' + state.roomCode, {
+          reliable: true,
+          serialization: 'json'
+        });
+        setupConnectionEvents();
+
+        state.conn.on('open', () => {
+          if (joinTimeout) clearTimeout(joinTimeout);
+        });
+
+        joinTimeout = setTimeout(() => {
+          if (!state.conn || !state.conn.open) {
+            failRoomNotFound(`Room "${code}" does not exist or host is unreachable.`);
+          }
+        }, 7000);
+      });
+
+      state.peer.on('error', (err) => {
+        if (err.type === 'peer-unavailable') {
+          failRoomNotFound(`Room "${code}" does not exist.`);
+        } else {
+          failRoomNotFound(`Connection failed (${err.type}).`);
+        }
+      });
+    };
+  })();
+</script>
