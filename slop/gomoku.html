@@ -3208,3 +3208,30 @@ window.GOMOKU_BOTS.push(
   }
 })();
 </script>
+<script>
+(() => {
+  const botListEl = document.getElementById('bot-list');
+  if (!botListEl) return;
+
+  // Hide any duplicate roster container created by old click listeners
+  const style = document.createElement('style');
+  style.textContent = '#chinese-bot-roster, #bot-trashtalk-box { display: none !important; }';
+  document.head.appendChild(style);
+
+  function dedupeBotList() {
+    const seen = new Set();
+    Array.from(botListEl.children).forEach(card => {
+      const name = card.querySelector('.bot-name')?.textContent?.trim();
+      if (!name || seen.has(name)) {
+        card.remove();
+      } else {
+        seen.add(name);
+      }
+    });
+  }
+
+  // Dedupe immediately and whenever tabs re-render the list
+  dedupeBotList();
+  new MutationObserver(() => dedupeBotList()).observe(botListEl, { childList: true });
+})();
+</script>
