@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Slop Archive</title>
+  <style>
+    /* =========================================
+       EASY THEME CUSTOMIZATION
+       Change these colors to restyle the whole page
+       ========================================= */
+    :root {
+      --bg-color: #0d1117;        /* GitHub Dark background */
+      --card-bg: #161b22;         /* Slightly lighter card background */
+      --border-color: #30363d;    /* Subtle border */
+      --text-main: #c9d1d9;       /* Primary text */
+      --text-muted: #8b949e;      /* Secondary text */
+      --accent: #58a6ff;          /* Hover & highlight color */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 3rem 1.5rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    /* Responsive Grid for your links */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      display: block;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    footer {
+      margin-top: 4rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Project Hub</h1>
+    <p class="subtitle">A collection of experiments, notes, and random pages.</p>
+  </header>
+
+  <main class="grid">
+    
+    <!-- =========================================
+         ADD NEW PAGES BELOW
+         Copy and paste an <a> block to add a link.
+         Make sure the href points to ./slop/your-file.html
+         ========================================= -->
+
+    <a href="./slop/chess.html" class="card">
+      <div class="card-title">
+        <span>Chess</span>
+        <span>&rarr;</span>
+      </div>
+      <p class="card-desc">enhanced chess</p>
+    </a>
+
+    <a href="./slop/krillion.html" class="card">
+      <div class="card-title">
+        <span>Krillion</span>
+        <span>&rarr;</span>
+      </div>
+      <p class="card-desc">krillion but ai (so its just normal krillion)</p>
+    </a>
+
+    <a href="./slop/gomoku.html" class="card">
+      <div class="card-title">
+        <span>Gomoku</span>
+        <span>&rarr;</span>
+      </div>
+      <p class="card-desc">work in progress cool game tho.</p>
+    </a>
+
+    <!-- END OF LINKS -->
+
+  </main>
+
+  <footer>
+    <p>ai slop/p>
+  </footer>
+
+</body>
+</html>
