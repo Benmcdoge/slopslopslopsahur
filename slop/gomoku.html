@@ -2790,4 +2790,208 @@ window.GOMOKU_BOTS.push(
   selectBot('chen-hao');
 })();
 </script>
+<script>
+(() => {
+  const OLD_NAMES = /\b(Mochi|Pip|Kenji|Sora|Hiro|Taro|Yuki)\b/gi;
+
+  function syncTopBanner() {
+    const bot = window.ACTIVE_GOMOKU_BOT;
+    if (!bot) return;
+
+    // 1. Replace any visible text nodes still showing old bot names (e.g., "Kenji (1200)")
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement && node.parentElement.closest('#chinese-bot-roster, #bot-trashtalk-box, script, style')) continue;
+      if (OLD_NAMES.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue
+          .replace(/\b(Mochi|Pip|Kenji|Sora|Hiro|Taro|Yuki)\s*\(\d+\)/gi, `${bot.name} (${bot.elo})`)
+          .replace(OLD_NAMES, bot.name);
+      }
+    }
+
+    // 2. Keep an active trash-talk strip visible directly above the board during gameplay
+    let liveBar = document.getElementById('live-bot-taunt-bar');
+    if (!liveBar) {
+      const board = document.querySelector('canvas, #board, .board, .board-container');
+      if (board && board.parentElement) {
+        liveBar = document.createElement('div');
+        liveBar.id = 'live-bot-taunt-bar';
+        liveBar.style.cssText = 'background:#1c1a17;border:1px solid #383530;border-left:3px solid #e09f3e;border-radius:6px;padding:6px 10px;margin-bottom:8px;font-size:0.8rem;color:#f3e9d2;display:flex;justify-content:space-between;align-items:center;gap:8px;';
+        board.parentElement.insertBefore(liveBar, board);
+      }
+    }
+    if (liveBar) {
+      const mainBoxText = document.getElementById('bot-trashtalk-text')?.textContent || bot.taunts.start;
+      liveBar.innerHTML = `<span><strong style="color:#ffd166">${bot.name} (${bot.elo}):</strong> ${mainBoxText}</span>`;
+    }
+  }
+
+  const headerObserver = new MutationObserver(() => syncTopBanner());
+  headerObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+  setInterval(syncTopBanner, 400);
+  syncTopBanner();
+})();
+</script>
+<script>
+(() => {
+  function getBot() {
+    return window.ACTIVE_GOMOKU_BOT || (window.GOMOKU_BOTS && window.GOMOKU_BOTS[4]) || {
+      elo: 1200, depth: 2, mistakeRate: 0.08, aggro: 1.0
+    };
+  }
+
+  function evalLine(count, openEnds) {
+    if (count >= 5) return 1000000;
+    if (openEnds === 0) return 0;
+    if (count === 4) return openEnds === 2 ? 140000 : 20000;
+    if (count === 3) return openEnds === 2 ? 14000 : 1600;
+    if (count === 2) return openEnds === 2 ? 950 : 160;
+    return openEnds === 2 ? 65 : 15;
+  }
+
+  function scoreBoard(board, aiColor, aggro) {
+    const N = board.length;
+    const dirs = [[1, 0], [0, 1], [1, 1], [1, -1]];
+    let total = 0;
+
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const p = board[r][c];
+        if (!p) continue;
+        const mult = p === aiColor ? aggro : -1.15;
+        for (const [dr, dc] of dirs) {
+          const pr = r - dr, pc = c - dc;
+          if (pr >= 0 && pr < N && pc >= 0 && pc < N && board[pr][pc] === p) continue;
+          let cnt = 0, nr = r, nc = c;
+          while (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === p) {
+            cnt++; nr += dr; nc += dc;
+          }
+          let open = 0;
+          if (pr >= 0 && pr < N && pc >= 0 && pc < N && board[pr][pc] === 0) open++;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === 0) open++;
+          total += evalLine(cnt, open) * mult;
+        }
+      }
+    }
+    return total;
+  }
+
+  function getCandidates(board) {
+    const N = board.length, list = [], seen = new Set();
+    let hasStone = false;
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (!board[r][c]) continue;
+        hasStone = true;
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr < 0 || nr >= N || nc < 0 || nc >= N || board[nr][nc] !== 0) continue;
+            const k = nr * N + nc;
+            if (!seen.has(k)) { seen.add(k); list.push([nr, nc]); }
+          }
+        }
+      }
+    }
+    return hasStone ? list : [[Math.floor(N / 2), Math.floor(N / 2)]];
+  }
+
+  window.computeChineseBotMove = function (board, aiColor) {
+    const bot = getBot();
+    const opp = aiColor === 1 ? 2 : 1;
+    const cands = getCandidates(board);
+    if (cands.length === 1) return cands[0];
+
+    // 1. Immediate 5-in-a-row win (400 Elo misses this 45% of the time!)
+    if (Math.random() > bot.mistakeRate * 0.8) {
+      for (const [r, c] of cands) {
+        board[r][c] = aiColor;
+        if (scoreBoard(board, aiColor, 1) >= 850000) { board[r][c] = 0; return [r, c]; }
+        board[r][c] = 0;
+      }
+    }
+
+    // 2. Block opponent's immediate 5-in-a-row (low Elo bots frequently miss threats)
+    if (Math.random() > bot.mistakeRate) {
+      for (const [r, c] of cands) {
+        board[r][c] = opp;
+        if (scoreBoard(board, opp, 1) >= 850000) { board[r][c] = 0; return [r, c]; }
+        board[r][c] = 0;
+      }
+    }
+
+    const scored = cands.map(([r, c]) => {
+      board[r][c] = aiColor;
+      const s = scoreBoard(board, aiColor, bot.aggro);
+      board[r][c] = 0;
+      return { r, c, s };
+    }).sort((a, b) => b.s - a.s);
+
+    // 3. Inject realistic human-like blunders scaled to Elo
+    if (Math.random() < bot.mistakeRate && scored.length > 3) {
+      const spread = bot.elo <= 600 ? Math.min(scored.length - 1, 8) : Math.min(scored.length - 1, 4);
+      const pick = scored[1 + Math.floor(Math.random() * spread)];
+      return [pick.r, pick.c];
+    }
+
+    // 4. Minimax alpha-beta search scaled by bot depth (1 to 4 plies)
+    const maxD = Math.min(bot.depth, 4);
+    const beamWidth = bot.elo >= 2000 ? 11 : (bot.elo >= 1500 ? 8 : 5);
+    const topK = scored.slice(0, beamWidth);
+
+    function alphabeta(depth, alpha, beta, maximizing) {
+      const cur = scoreBoard(board, aiColor, bot.aggro);
+      if (depth === 0 || Math.abs(cur) >= 800000) return cur;
+      const moves = getCandidates(board).slice(0, beamWidth);
+      if (maximizing) {
+        let best = -Infinity;
+        for (const [r, c] of moves) {
+          board[r][c] = aiColor;
+          best = Math.max(best, alphabeta(depth - 1, alpha, beta, false));
+          board[r][c] = 0;
+          alpha = Math.max(alpha, best);
+          if (beta <= alpha) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const [r, c] of moves) {
+          board[r][c] = opp;
+          best = Math.min(best, alphabeta(depth - 1, alpha, beta, true));
+          board[r][c] = 0;
+          beta = Math.min(beta, best);
+          if (beta <= alpha) break;
+        }
+        return best;
+      }
+    }
+
+    let bestMove = [topK[0].r, topK[0].c], bestVal = -Infinity;
+    for (const m of topK) {
+      board[m.r][m.c] = aiColor;
+      const val = alphabeta(maxD - 1, -Infinity, Infinity, false);
+      board[m.r][m.c] = 0;
+      if (val > bestVal) { bestVal = val; bestMove = [m.r, m.c]; }
+    }
+    return bestMove;
+  };
+
+  // Override any global AI move function so every bot uses its true Elo engine
+  ['getBestMove', 'findBestMove', 'aiMove', 'computeAIMove', 'getAIMove'].forEach(fn => {
+    if (typeof window[fn] === 'function') {
+      const orig = window[fn];
+      window[fn] = function (b, col) {
+        const grid = Array.isArray(b) ? b : (typeof state !== 'undefined' ? state.board : null);
+        const turn = col || (typeof state !== 'undefined' ? state.aiColor || state.turn : 2);
+        if (grid) {
+          const mv = window.computeChineseBotMove(grid, turn);
+          if (mv) return { r: mv[0], c: mv[1], row: mv[0], col: mv[1], 0: mv[0], 1: mv[1] };
+        }
+        return orig.apply(this, arguments);
+      };
+    }
+  });
+})();
+</script>
 
