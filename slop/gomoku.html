@@ -3188,3 +3188,23 @@ window.GOMOKU_BOTS.push(
   startBotGame();
 })();
 </script>
+<script>
+(() => {
+  const seen = new Set();
+  const unique = BOTS.filter(b => !seen.has(b.id) && seen.add(b.id));
+  BOTS.length = 0;
+  BOTS.push(...unique);
+  state.selectedBot = BOTS.find(b => b.id === state.selectedBot?.id) || BOTS[4];
+
+  const botListEl = document.getElementById('bot-list');
+  if (botListEl) {
+    const cards = Array.from(botListEl.children);
+    const seenNames = new Set();
+    cards.forEach(c => {
+      const name = c.querySelector('.bot-name')?.textContent;
+      if (!name || seenNames.has(name)) c.remove();
+      else seenNames.add(name);
+    });
+  }
+})();
+</script>
