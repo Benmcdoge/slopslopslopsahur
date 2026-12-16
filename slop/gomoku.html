@@ -2400,7 +2400,7 @@ state.selectedBot = BOTS[0];
 </script>
 <script>
 window.RAPFI_WASM_WORKER_1 = `
-  const CDN_BASE = Array.of('https://cdn.jsdelivr.net', 'npm', 'xiaokuihua-engine-gomoku@1.0.2').join('/') + '/';
+  const CDN_BASE = 'https:' + '//cdn.jsdelivr.net/npm/xiaokuihua-engine-gomoku@1.0.2/';
   let Module = null;
   let engineReady = false;
   const lineQueue = new Array();
@@ -2426,6 +2426,7 @@ window.RAPFI_WASM_WORKER_1 = `
   }
 `;
 </script>
+
 
 <script>
 window.RAPFI_WASM_WORKER_2 = `
