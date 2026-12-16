@@ -2430,33 +2430,51 @@ window.RAPFI_WASM_WORKER_1 = `
 
 <script>
 window.RAPFI_WASM_WORKER_2 = `
-  let cachedWasmBytes = null;
-  let cachedDataBuffers = null;
-  const dataFiles = Array.of('config.data', 'freestyle.net.data', 'model210901.data');
+  // Capture Rapfi's direct console.log output so Block 5 receives every coordinate & MESSAGE
+  console.log = (...args) => {
+    self.postMessage({ type: 'stdout', line: args.join(' ') });
+  };
 
   async function bootRapfiEngine() {
     try {
       self.postMessage({ type: 'status', text: 'Downloading Rapfi 0.44.01 WASM & NNUE weights (2.6 MB)...' });
 
+      const dataFiles = Array.of('config.data', 'freestyle.net.data', 'model210901.data');
       const [wasmResp, ...dataResps] = await Promise.all(
         Array.of('rapfi-nosimd.wasm', ...dataFiles).map((fname) => fetch(CDN_BASE + fname))
       );
 
       if (!wasmResp.ok) throw new Error('WASM HTTP ' + wasmResp.status);
-      cachedWasmBytes = new Uint8Array(await wasmResp.arrayBuffer());
+      const wasmBytes = new Uint8Array(await wasmResp.arrayBuffer());
 
-      cachedDataBuffers = new Array();
+      const dataBuffers = new Array();
       for (let i = 0; i < dataResps.length; i++) {
         if (!dataResps.at(i).ok) throw new Error('Failed to fetch ' + dataFiles.at(i));
-        cachedDataBuffers.push(new Uint8Array(await dataResps.at(i).arrayBuffer()));
+        dataBuffers.push(new Uint8Array(await dataResps.at(i).arrayBuffer()));
       }
 
       importScripts(CDN_BASE + 'rapfi-nosimd.js');
       const factory = self.Rapfi || self.Module;
       if (typeof factory !== 'function') throw new Error('Rapfi WASM factory not found');
 
-      // Test-instantiate once to verify everything boots cleanly
-      Module = await createFreshInstance();
+      Module = await factory({
+        wasmBinary: wasmBytes,
+        instantiateWasm: (imports, successCallback) => {
+          WebAssembly.instantiate(wasmBytes, imports).then((result) => {
+            successCallback(result.instance, result.module);
+          });
+          return {};
+        },
+        locateFile: (path) => CDN_BASE + path.replace(/^.*\\//, ''),
+        print: (line) => self.postMessage({ type: 'stdout', line: String(line) }),
+        printErr: (err) => self.postMessage({ type: 'stderr', line: String(err) })
+      });
+
+      for (let i = 0; i < dataFiles.length; i++) {
+        Module.FS.writeFile('/' + dataFiles.at(i), dataBuffers.at(i));
+      }
+
+      Module.sendCommand('START 15');
       engineReady = true;
       self.postMessage({ type: 'ready' });
     } catch (err) {
@@ -2464,58 +2482,23 @@ window.RAPFI_WASM_WORKER_2 = `
     }
   }
 
-  async function createFreshInstance() {
-    const factory = self.Rapfi || self.Module;
-    const inst = await factory({
-      noInitialRun: true,
-      wasmBinary: cachedWasmBytes,
-      instantiateWasm: (imports, successCallback) => {
-        WebAssembly.instantiate(cachedWasmBytes, imports).then((result) => {
-          successCallback(result.instance, result.module);
-        });
-        return {};
-      },
-      locateFile: (path) => CDN_BASE + path.replace(/^.*\\//, ''),
-      stdin: () => readNextCharCode(),
-      print: (line) => self.postMessage({ type: 'stdout', line: String(line) }),
-      printErr: (err) => self.postMessage({ type: 'stderr', line: String(err) })
-    });
-
-    for (let i = 0; i < dataFiles.length; i++) {
-      inst.FS.writeFile('/' + dataFiles.at(i), cachedDataBuffers.at(i));
-    }
-    return inst;
-  }
-
   self.onmessage = async (e) => {
     const msg = e.data;
     if (msg.type === 'init') {
       await bootRapfiEngine();
     } else if (msg.type === 'cmd') {
-      if (!engineReady || !cachedWasmBytes) return;
-      try {
-        // Reset input buffer with full command sequence + END so main() processes it and exits cleanly
-        lineQueue.length = 0;
-        charBuffer.length = 0;
-        pushCommand(msg.cmd + '\\nEND\\n');
-
-        const inst = await createFreshInstance();
-        if (typeof inst.callMain === 'function') {
-          inst.callMain(Array.of());
-        } else if (typeof inst._main === 'function') {
-          inst._main(0, 0);
-        }
-      } catch (err) {
-        // Emscripten throws ExitStatus(0) on normal END exit — ignore code 0
-        if (!String(err).includes('ExitStatus') && !String(err).includes('unwind')) {
-          self.postMessage({ type: 'error', text: String(err) });
+      if (!engineReady || !Module || typeof Module.sendCommand !== 'function') return;
+      const lines = msg.cmd.split('\\n');
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines.at(i).trim();
+        if (line.length > 0 && line !== 'END') {
+          Module.sendCommand(line);
         }
       }
     }
   };
 `;
 </script>
-
 
 <script>
 (() => {
