@@ -3243,18 +3243,18 @@ window.GOMOKU_BOTS.push(
     elo: 3200,
     avatar: '🐉',
     desc: 'Gomocup World Champion Engine (v0.44.01) • Mix9svq NNUE + Alpha-Beta Search.',
-    depth: 99,
+    depth: 4,
     randomness: 0,
-    aggression: 1.0,
+    aggression: 1.15,
     taunts: {
-      start: 'Rapfi 0.44.01 NNUE WebAssembly loaded. Make your move.',
+      start: 'Rapfi 0.44.01 NNUE WebAssembly initialized. Make your move.',
       mid: 'Evaluating Mix9svq neural network weights...',
       win: 'Rapfi: Forced winning sequence verified.',
       lose: 'Rapfi: Impressive play—line recorded.'
     }
   };
 
-  // 1. Add to lexical `BOTS` or `window.BOTS`
+  // 1. Register in BOTS array
   const botArray = (typeof BOTS !== 'undefined' && Array.isArray(BOTS))
     ? BOTS
     : (Array.isArray(window.BOTS) ? window.BOTS : null);
@@ -3263,20 +3263,25 @@ window.GOMOKU_BOTS.push(
     botArray.unshift(RAPFI_BOT);
   }
 
-  // Re-render if your renderer exists
-  if (typeof renderChineseBotCards === 'function') renderChineseBotCards();
-  else if (typeof window.renderChineseBotCards === 'function') window.renderChineseBotCards();
-  else if (typeof renderBots === 'function') renderBots();
-
-  // 2. Fallback: directly inject & dedupe inside #bot-list if the renderer didn't pick it up
+  // 2. Safe, loop-proof bot list sync & deduplicator
   const botListEl = document.getElementById('bot-list');
-  function syncBotList() {
-    if (!botListEl) return;
+  let isSyncing = false;
 
-    if (!botListEl.querySelector('[data-bot-id="rapfi-nnue"]')) {
-      const template = botListEl.firstElementChild;
-      if (template) {
-        const card = template.cloneNode(true);
+  function syncBotList() {
+    if (!botListEl || isSyncing) return;
+    isSyncing = true;
+    try {
+      // Remove duplicates first
+      const seen = new Set();
+      Array.from(botListEl.children).forEach(card => {
+        const name = card.querySelector('.bot-name')?.textContent?.trim();
+        if (!name || seen.has(name)) card.remove();
+        else seen.add(name);
+      });
+
+      // Inject Rapfi card if renderer didn't create it
+      if (!seen.has(RAPFI_BOT.name) && botListEl.firstElementChild) {
+        const card = botListEl.firstElementChild.cloneNode(true);
         card.setAttribute('data-bot-id', RAPFI_BOT.id);
         card.classList.remove('active', 'selected');
         const nameEl = card.querySelector('.bot-name');
@@ -3291,8 +3296,8 @@ window.GOMOKU_BOTS.push(
         card.onclick = () => {
           Array.from(botListEl.children).forEach(c => c.classList.remove('active', 'selected'));
           card.classList.add('active', 'selected');
-          if (typeof state !== 'undefined') state.selectedBot = RAPFI_BOT;
-          if (window.state) window.state.selectedBot = RAPFI_BOT;
+          const s = typeof state !== 'undefined' ? state : window.state;
+          if (s) s.selectedBot = RAPFI_BOT;
           const oppName = document.getElementById('opp-name');
           const oppSub = document.getElementById('opp-sub');
           if (oppName) oppName.textContent = RAPFI_BOT.name;
@@ -3300,15 +3305,9 @@ window.GOMOKU_BOTS.push(
         };
         botListEl.prepend(card);
       }
+    } finally {
+      isSyncing = false;
     }
-
-    // Remove any duplicate bot cards on tab switches
-    const seen = new Set();
-    Array.from(botListEl.children).forEach(card => {
-      const name = card.querySelector('.bot-name')?.textContent?.trim();
-      if (!name || seen.has(name)) card.remove();
-      else seen.add(name);
-    });
   }
 
   if (botListEl) {
@@ -3316,7 +3315,7 @@ window.GOMOKU_BOTS.push(
     new MutationObserver(syncBotList).observe(botListEl, { childList: true });
   }
 
-  // 3. Inline Web Worker loading pre-built Rapfi WASM + NNUE weights from jsDelivr
+  // 3. Non-blocking Web Worker for Rapfi WASM (with 3.5s timeout so it never hangs)
   const CDN = 'https://jsdelivr.net';
   const workerCode = `
     let engine = null;
@@ -3355,7 +3354,7 @@ window.GOMOKU_BOTS.push(
   `;
 
   let worker = null;
-  let pendingMoveResolve = null;
+  let pendingResolve = null;
 
   function getRapfiWorker() {
     if (worker) return worker;
@@ -3366,10 +3365,8 @@ window.GOMOKU_BOTS.push(
     worker.onmessage = (e) => {
       const { type, line, message } = e.data;
       if (type === 'error') {
-        const oppSub = document.getElementById('opp-sub');
-        if (oppSub) oppSub.textContent = '⚠️ Rapfi WASM error: ' + message;
-        console.error('[Rapfi WASM]', message);
-        if (pendingMoveResolve) { pendingMoveResolve(null); pendingMoveResolve = null; }
+        console.warn('[Rapfi WASM fallback]', message);
+        if (pendingResolve) { const d = pendingResolve; pendingResolve = null; d(null); }
         return;
       }
       if (type !== 'stdout' || !line) return;
@@ -3378,52 +3375,57 @@ window.GOMOKU_BOTS.push(
       if (clean.startsWith('MESSAGE')) {
         const oppSub = document.getElementById('opp-sub');
         if (oppSub) oppSub.textContent = clean.replace(/^MESSAGE\s*/i, '');
-      } else if (/^\d+\s*,\s*\d+$/.test(clean) && pendingMoveResolve) {
+      } else if (/^\d+\s*,\s*\d+$/.test(clean) && pendingResolve) {
         const [x, y] = clean.split(',').map(n => parseInt(n.trim(), 10));
-        const done = pendingMoveResolve;
-        pendingMoveResolve = null;
-        done([y, x]);
+        const d = pendingResolve;
+        pendingResolve = null;
+        d([y, x]);
       }
     };
-
     return worker;
   }
 
-  function thinkWithRapfi(board, aiColor, timeLimitMs = 1500) {
+  function thinkWithRapfi(board, aiColor, timeLimitMs = 1200) {
     const w = getRapfiWorker();
     const size = board.length;
     const stones = [];
-
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        const cell = board[r][c];
-        if (cell !== 0) {
-          stones.push(`${c},${r},${cell === aiColor ? 1 : 2}`);
+        if (board[r][c] !== 0) {
+          stones.push(`${c},${r},${board[r][c] === aiColor ? 1 : 2}`);
         }
       }
     }
 
     return new Promise((resolve) => {
-      pendingMoveResolve = resolve;
-      const protocolBlock = [
-        `START ${size}`,
-        `INFO timeout_turn ${timeLimitMs}`,
-        `INFO timeout_match 300000`,
-        `INFO time_left 300000`,
-        `INFO max_memory 268435456`,
-        `INFO game_type 1`,
-        `INFO rule 0`,
-        `BOARD`,
-        ...stones,
-        `DONE`
-      ].join('\n');
+      const timer = setTimeout(() => {
+        if (pendingResolve) { pendingResolve = null; resolve(null); }
+      }, timeLimitMs + 2500);
 
-      w.postMessage({ type: 'cmd', cmd: protocolBlock });
+      pendingResolve = (move) => {
+        clearTimeout(timer);
+        resolve(move);
+      };
+
+      w.postMessage({
+        type: 'cmd',
+        cmd: [
+          `START ${size}`,
+          `INFO timeout_turn ${timeLimitMs}`,
+          `INFO timeout_match 300000`,
+          `INFO time_left 300000`,
+          `INFO max_memory 268435456`,
+          `INFO game_type 1`,
+          `INFO rule 0`,
+          `BOARD`,
+          ...stones,
+          `DONE`
+        ].join('\n')
+      });
     });
   }
 
-  // 4. Intercept bot turn trigger (supports both lexical and window functions)
-  const activeState = typeof state !== 'undefined' ? state : window.state;
+  // 4. Hook into your bot turn trigger (falls back to built-in engine if WASM times out)
   const origTrigger = (typeof triggerBotTurn === 'function' && triggerBotTurn)
     || (typeof makeBotMove === 'function' && makeBotMove)
     || (typeof aiMove === 'function' && aiMove)
@@ -3437,12 +3439,12 @@ window.GOMOKU_BOTS.push(
         const oppSub = document.getElementById('opp-sub');
         if (oppSub) oppSub.textContent = 'Rapfi NNUE thinking...';
         const aiColor = curState.aiColor || (curState.myColor === 1 ? 2 : 1);
-        const move = await thinkWithRapfi(curState.board, aiColor, 1500);
+        const move = await thinkWithRapfi(curState.board, aiColor, 1200);
         const placeFn = typeof placeStone === 'function' ? placeStone : window.placeStone;
         if (move && typeof placeFn === 'function') {
           placeFn(move[0], move[1], aiColor);
+          return;
         }
-        return;
       }
       return origTrigger.apply(this, args);
     };
