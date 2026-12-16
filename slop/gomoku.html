@@ -2401,7 +2401,7 @@ state.selectedBot = BOTS[0];
 <script>
 window.RAPFI_WORKER_PART1 = `
   const SIZE = 15, CELLS = 225;
-  const DR =, DC = [1, 0, 1, -1];
+  const DR = DC = [1, 0, 1, -1];
   const z1 = new Int32Array(CELLS * 3), z2 = new Int32Array(CELLS * 3);
   let seed = 0x9E3779B9;
   for (let i = 0; i < z1.length; i++) {
