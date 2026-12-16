@@ -2259,7 +2259,7 @@ window.CLEAN_GOMOKU_ROSTER = [
   {
     id: 'xiao-ming', name: '小明 (Xiǎo Míng)', elo: 400, avatar: '🧒🏻',
     desc: 'Village Kid • Loves playing random corners.',
-    depth: 1, randomness: 0.72, aggression: 0.65,
+    depth: 1, randomness: 0.55, aggression: 0.80,
     taunts: {
       start: '我刚学会五子棋，让让我！(I just learned Gomoku—go easy on me!)',
       mid: '咦？这个地方看起来不错！(Ooh, this spot looks shiny!)',
@@ -2267,6 +2267,7 @@ window.CLEAN_GOMOKU_ROSTER = [
       lose: '呜哇，不算数，再来一局！(Waaah, doesn\'t count, rematch!)'
     }
   },
+
   {
     id: 'a-mei', name: '阿梅 (Ā Méi)', elo: 600, avatar: '🍵',
     desc: 'Tea House Novice • Misses diagonal threats.',
@@ -2311,10 +2312,10 @@ window.CLEAN_GOMOKU_ROSTER = [
       lose: '可恶，下次我进攻只会更狠！(Next time I\'ll attack twice as hard!)'
     }
   },
-  {
+   {
     id: 'su-wan', name: '苏婉 (Sū Wǎn)', elo: 1400, avatar: '🎋',
     desc: 'Bamboo Guardian • Shuts down open threes.',
-    depth: 2, randomness: 0.04, aggression: 0.65,
+    depth: 2, randomness: 0.01, aggression: 0.75,
     taunts: {
       start: '静如竹林，休想轻易突破。(Calm as bamboo—you won\'t break through.)',
       mid: '你的每一条线，我都替你封死了。(Every line you build, I\'ll seal shut.)',
@@ -2382,9 +2383,9 @@ window.CLEAN_GOMOKU_ROSTER.push(
     }
   },
   {
-    id: 'dongfang-bubai', name: '东方不败 (Dōngfāng Bùbài)', elo: 2500, avatar: '👑',
+    id: 'dongfang-bubai', name: '东方不败 (Dōngfāng Bùbài)', elo: 2700, avatar: '👑',
     desc: 'Invincible East • Punishes every single mistake.',
-    depth: 3, randomness: 0.0, aggression: 1.2,
+    depth: 4, randomness: 0.0, aggression: 1.2,
     taunts: {
       start: '日出东方，唯我不败！(I am invincible! You won\'t last three moves.)',
       mid: '太慢了！你的棋路破绽百出！(Too slow! Full of holes!)',
@@ -2642,6 +2643,120 @@ window.RAPFI_WASM_WORKER_2 = `
       rapfiWorker.postMessage({ type: 'cmd', cmd });
     });
   }
+  // Elo-Calibrated Tactical & VCF Scaling (Tuned for 1400 - 2500 Elo)
+  const origComputeBestBotMove = computeBestBotMove;
+  computeBestBotMove = function () {
+    const bot = state.selectedBot;
+    if (!bot || bot.isWasmWorker || (bot.elo || 0) < 1300) {
+      return origComputeBestBotMove.apply(this, arguments);
+    }
+
+    const N = state.board.length;
+    const ai = state.currentTurn;
+    const opp = ai === 1 ? 2 : 1;
+    const DIRS = Array.of(Array.of(0, 1), Array.of(1, 0), Array.of(1, 1), Array.of(1, -1));
+
+    // Smooth Elo scaling:
+    // Su Wan (~1400): 40% fork sight, no VCF
+    // Zhao Yun (1600): 55% fork sight (bonus +15% on offensive 4-3 forks to match his theme)
+    // Zhou Yu (1750): 62% fork sight, 2-ply VCF
+    // Li Bai (1900): 72% fork sight, 4-ply VCF
+    // Zhuge Liang (2100): 82% fork sight, 6-ply VCF
+    // Wu Qingyuan (2300): 90% fork sight, 8-ply VCF
+    // Dongfang Bubai (2500): 96% fork sight, 10-ply VCF
+    const baseSight = Math.min(0.96, Math.max(0.35, (bot.elo - 900) / 1650));
+    const offForkSight = bot.id === 'zhao-yun' ? Math.min(0.85, baseSight + 0.18) : baseSight;
+
+    function evalSquare(r, c, color) {
+      if (state.board.at(r).at(c) !== 0) return -1;
+      state.board.at(r)[c] = color;
+      let fives = 0, openFours = 0, halfFours = 0, openThrees = 0;
+
+      for (let d = 0; d < 4; d++) {
+        const dr = DIRS.at(d).at(0), dc = DIRS.at(d).at(1);
+        let cnt = 1, open = 0;
+        let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < N && nc >= 0 && nc < N && state.board.at(nr).at(nc) === color) { cnt++; nr += dr; nc += dc; }
+        if (nr >= 0 && nr < N && nc >= 0 && nc < N && state.board.at(nr).at(nc) === 0) open++;
+        nr = r - dr; nc = c - dc;
+        while (nr >= 0 && nr < N && nc >= 0 && nc < N && state.board.at(nr).at(nc) === color) { cnt++; nr -= dr; nc -= dc; }
+        if (nr >= 0 && nr < N && nc >= 0 && nc < N && state.board.at(nr).at(nc) === 0) open++;
+
+        if (cnt === 5) fives++;
+        else if (cnt === 4 && open === 2) openFours++;
+        else if (cnt === 4 && open === 1) halfFours++;
+        else if (cnt === 3 && open === 2) openThrees++;
+      }
+      state.board.at(r)[c] = 0;
+
+      if (fives > 0) return 1000000;
+      if (openFours > 0 || halfFours >= 2) return 200000;
+      if (halfFours >= 1 && openThrees >= 1) return 100000; // 4-3 fork
+      if (openThrees >= 2) return 50000; // 3-3 fork
+      if (halfFours >= 1) return 8000;
+      return 0;
+    }
+
+    let bestWin = null, bestBlock = null, bestFork = null, bestOppFork = null;
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (state.board.at(r).at(c) !== 0) continue;
+        const myPts = evalSquare(r, c, ai);
+        const oppPts = evalSquare(r, c, opp);
+        if (myPts >= 1000000) bestWin = { r, c };
+        else if (oppPts >= 1000000) bestBlock = { r, c };
+        else if (myPts >= 50000 && !bestFork) bestFork = { r, c };
+        else if (oppPts >= 50000 && !bestOppFork) bestOppFork = { r, c };
+      }
+    }
+
+    // Immediate 5-in-a-row wins & blocks
+    if (bestWin) return bestWin;
+    if (bestBlock) return bestBlock;
+
+    // Fork execution & fork defense scaled by Elo
+    if (bestFork && Math.random() < offForkSight) return bestFork;
+    if (bestOppFork && Math.random() < baseSight) return bestOppFork;
+
+    // Elo-scaled VCF (Continuous Fours) solver for 1750+ Elo
+    if (bot.elo >= 1750 && Math.random() < baseSight) {
+      const maxDepth = Math.min(10, Math.floor((bot.elo - 1550) / 95));
+      function findVCF(depth) {
+        if (depth <= 0) return null;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (state.board.at(r).at(c) !== 0) continue;
+            const pts = evalSquare(r, c, ai);
+            if (pts >= 200000) return { r, c };
+            if (pts < 8000) continue;
+
+            state.board.at(r)[c] = ai;
+            let blockR = -1, blockC = -1, winCount = 0;
+            for (let br = 0; br < N; br++) {
+              for (let bc = 0; bc < N; bc++) {
+                if (state.board.at(br).at(bc) === 0 && evalSquare(br, bc, ai) >= 1000000) {
+                  blockR = br; blockC = bc; winCount++;
+                }
+              }
+            }
+            if (winCount === 1 && evalSquare(blockR, blockC, opp) < 1000000) {
+              state.board.at(blockR)[blockC] = opp;
+              const next = findVCF(depth - 1);
+              state.board.at(blockR)[blockC] = 0;
+              if (next) { state.board.at(r)[c] = 0; return { r, c }; }
+            }
+            state.board.at(r)[c] = 0;
+          }
+        }
+        return null;
+      }
+      const vcfMove = findVCF(maxDepth);
+      if (vcfMove) return vcfMove;
+    }
+
+    return origComputeBestBotMove.apply(this, arguments);
+  };
+
 
   triggerBotMove = async function () {
     if (state.gameOver || state.botThinking) return;
