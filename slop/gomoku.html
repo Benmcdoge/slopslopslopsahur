@@ -2439,8 +2439,14 @@ window.RAPFI_WASM_WORKER_2 = `
         Array.of('rapfi-nosimd.wasm', ...dataFiles).map((fname) => fetch(CDN_BASE + fname))
       );
 
-      if (!wasmResp.ok) throw new Error('Failed to fetch rapfi-nosimd.wasm (' + wasmResp.status + ')');
-      const wasmBinary = await wasmResp.arrayBuffer();
+      if (!wasmResp.ok) throw new Error('WASM HTTP ' + wasmResp.status + ' at ' + CDN_BASE + 'rapfi-nosimd.wasm');
+      const wasmBytes = new Uint8Array(await wasmResp.arrayBuffer());
+
+      // Verify WASM magic header (0x00 0x61 0x73 0x6d)
+      if (wasmBytes.at(0) !== 0x00 || wasmBytes.at(1) !== 0x61 || wasmBytes.at(2) !== 0x73 || wasmBytes.at(3) !== 0x6d) {
+        const preview = new TextDecoder().decode(wasmBytes.slice(0, 80));
+        throw new Error('Bad WASM response from ' + CDN_BASE + ': ' + preview);
+      }
 
       const dataBuffers = new Array();
       for (let i = 0; i < dataResps.length; i++) {
@@ -2454,8 +2460,14 @@ window.RAPFI_WASM_WORKER_2 = `
 
       Module = await factory({
         noInitialRun: true,
-        wasmBinary: wasmBinary,
-        locateFile: (path) => CDN_BASE + path,
+        wasmBinary: wasmBytes,
+        instantiateWasm: (imports, successCallback) => {
+          WebAssembly.instantiate(wasmBytes, imports).then((result) => {
+            successCallback(result.instance, result.module);
+          });
+          return {};
+        },
+        locateFile: (path) => CDN_BASE + path.replace(/^.*\\//, ''),
         stdin: () => readNextCharCode(),
         print: (line) => self.postMessage({ type: 'stdout', line: String(line) }),
         printErr: (err) => self.postMessage({ type: 'stderr', line: String(err) })
@@ -2497,6 +2509,7 @@ window.RAPFI_WASM_WORKER_2 = `
   };
 `;
 </script>
+
 
 <script>
 (() => {
