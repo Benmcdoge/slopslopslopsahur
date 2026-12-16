@@ -136,7 +136,6 @@
           </div>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
-          <button class="btn btn-secondary btn-sm" id="undo-btn">Undo</button>
           <div class="turn-pill active" id="my-turn-pill">YOUR TURN</div>
         </div>
       </div>
@@ -809,7 +808,7 @@
 
     function updateUI() {
       const oppAv = document.getElementById('opp-avatar'), oppN = document.getElementById('opp-name'), oppS = document.getElementById('opp-sub');
-      const myN = document.getElementById('my-name'), myS = document.getElementById('my-sub'), undo = document.getElementById('undo-btn');
+      const myN = document.getElementById('my-name'), myS = document.getElementById('my-sub');
       const oppC = state.myColor === BLACK ? WHITE : BLACK;
       const myB = state.myColor === BLACK ? 'stone-black' : 'stone-white';
       const oppB = oppC === BLACK ? 'stone-black' : 'stone-white';
@@ -820,15 +819,12 @@
         oppS.textContent = state.botThinking ? 'Thinking...' : state.selectedBot.desc;
         myN.innerHTML = `You <span class="stone-badge ${myB}"></span>`;
         myS.textContent = 'Bot Practice Match';
-        undo.style.display = 'inline-block';
-        undo.disabled = state.history.length < 2 || state.botThinking || state.gameOver;
       } else {
         oppAv.textContent = '🌐';
         oppN.innerHTML = `Opponent <span class="stone-badge ${oppB}"></span>`;
         oppS.textContent = state.swapPhase !== 'NONE' ? 'Swap2 Opening' : (oppC === BLACK ? 'Black Stones' : 'White Stones');
         myN.innerHTML = `You (${state.isHost ? 'Host' : 'Guest'}) <span class="stone-badge ${myB}"></span>`;
         myS.textContent = state.swapPhase !== 'NONE' ? 'Swap2 Opening' : (state.myColor === BLACK ? 'Black Stones' : 'White Stones');
-        undo.style.display = 'none';
       }
 
       const myP = document.getElementById('my-turn-pill'), oppP = document.getElementById('opp-turn-pill');
@@ -893,7 +889,6 @@
       }));
 
       document.getElementById('start-bot-btn').addEventListener('click', startBotGame);
-      document.getElementById('undo-btn').addEventListener('click', () => {
         if (state.mode !== 'bot' || state.history.length < 2 || state.botThinking || state.gameOver) return;
         const m1 = state.history.pop(), m2 = state.history.pop();
         state.board[m1.r][m1.c] = EMPTY; state.board[m2.r][m2.c] = EMPTY;
