@@ -3235,3 +3235,169 @@ window.GOMOKU_BOTS.push(
   new MutationObserver(() => dedupeBotList()).observe(botListEl, { childList: true });
 })();
 </script>
+<script>
+(() => {
+  // 1. Prevent duplicate bot cards when switching tabs (Play Bots / Multiplayer / Puzzles)
+  const botListEl = document.getElementById('bot-list');
+  if (botListEl) {
+    const dedupe = () => {
+      const seen = new Set();
+      Array.from(botListEl.children).forEach(card => {
+        const name = card.querySelector('.bot-name')?.textContent?.trim();
+        if (!name || seen.has(name)) card.remove();
+        else seen.add(name);
+      });
+    };
+    dedupe();
+    new MutationObserver(dedupe).observe(botListEl, { childList: true });
+  }
+
+  // 2. Register Rapfi NNUE (WebAssembly) in your bot list
+  const RAPFI_BOT = {
+    id: 'rapfi-nnue',
+    name: 'Rapfi NNUE (WASM)',
+    elo: 3200,
+    avatar: '🐉',
+    desc: 'Gomocup World Champion Engine (v0.44.01) • Mix9svq NNUE + Alpha-Beta Search.',
+    depth: 99,
+    randomness: 0,
+    aggression: 1.0,
+    taunts: {
+      start: 'Rapfi 0.44.01 NNUE WebAssembly initialized. Make your move.',
+      mid: 'Evaluating Mix9svq neural network weights...',
+      win: 'Rapfi: Forced winning sequence verified.',
+      lose: 'Rapfi: Impressive play—line recorded.'
+    }
+  };
+
+  if (Array.isArray(window.BOTS) && !window.BOTS.some(b => b.id === RAPFI_BOT.id)) {
+    window.BOTS.unshift(RAPFI_BOT);
+    if (typeof window.renderChineseBotCards === 'function') window.renderChineseBotCards();
+  }
+
+  // 3. Inline Web Worker loading pre-built Rapfi WASM + NNUE weights from jsDelivr CDN
+  const CDN = 'https://jsdelivr.net';
+  const workerCode = `
+    let engine = null;
+    let ready = false;
+    const queue = [];
+
+    self.onmessage = async (e) => {
+      const msg = e.data;
+      if (msg.type === 'init') {
+        try {
+          importScripts('${CDN}rapfi-nosimd.js');
+          const factory = self.Rapfi || self.Module;
+          engine = await factory({
+            locateFile: (file) => '${CDN}' + file,
+            print: (line) => self.postMessage({ type: 'stdout', line }),
+            printErr: (err) => self.postMessage({ type: 'stderr', err })
+          });
+          ready = true;
+          while (queue.length) sendCommand(queue.shift());
+        } catch (err) {
+          self.postMessage({ type: 'error', message: String(err) });
+        }
+      } else if (msg.type === 'cmd') {
+        if (!ready) queue.push(msg.cmd);
+        else sendCommand(msg.cmd);
+      }
+    };
+
+    function sendCommand(cmd) {
+      if (engine && typeof engine.sendCommand === 'function') {
+        engine.sendCommand(cmd);
+      } else if (engine && engine.ccall) {
+        engine.ccall('rapfi_command', null, ['string'], [cmd]);
+      }
+    }
+  `;
+
+  let worker = null;
+  let pendingMoveResolve = null;
+
+  function getRapfiWorker() {
+    if (worker) return worker;
+    const blob = new Blob([workerCode], { type: 'application/javascript' });
+    worker = new Worker(URL.createObjectURL(blob));
+    worker.postMessage({ type: 'init' });
+
+    worker.onmessage = (e) => {
+      const { type, line, message } = e.data;
+      if (type === 'error') {
+        const oppSub = document.getElementById('opp-sub');
+        if (oppSub) oppSub.textContent = '⚠️ Rapfi WASM error: ' + message;
+        console.error('[Rapfi WASM]', message);
+        if (pendingMoveResolve) { pendingMoveResolve(null); pendingMoveResolve = null; }
+        return;
+      }
+      if (type !== 'stdout' || !line) return;
+      const clean = line.trim();
+
+      if (clean.startsWith('MESSAGE')) {
+        const oppSub = document.getElementById('opp-sub');
+        if (oppSub) oppSub.textContent = clean.replace(/^MESSAGE\s*/i, '');
+      } else if (/^\d+\s*,\s*\d+$/.test(clean) && pendingMoveResolve) {
+        const [x, y] = clean.split(',').map(n => parseInt(n.trim(), 10));
+        const done = pendingMoveResolve;
+        pendingMoveResolve = null;
+        done([y, x]); // Convert Gomocup (col, row) -> [row, col]
+      }
+    };
+
+    return worker;
+  }
+
+  function thinkWithRapfi(board, aiColor, timeLimitMs = 1500) {
+    const w = getRapfiWorker();
+    const size = board.length;
+    const stones = [];
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const cell = board[r][c];
+        if (cell !== 0) {
+          stones.push(`${c},${r},${cell === aiColor ? 1 : 2}`);
+        }
+      }
+    }
+
+    return new Promise((resolve) => {
+      pendingMoveResolve = resolve;
+      const protocolBlock = [
+        `START ${size}`,
+        `INFO timeout_turn ${timeLimitMs}`,
+        `INFO timeout_match 300000`,
+        `INFO time_left 300000`,
+        `INFO max_memory 268435456`,
+        `INFO game_type 1`,
+        `INFO rule 0`,
+        `BOARD`,
+        ...stones,
+        `DONE`
+      ].join('\n');
+
+      w.postMessage({ type: 'cmd', cmd: protocolBlock });
+    });
+  }
+
+  // 4. Intercept bot turn trigger
+  const origTrigger = window.triggerBotTurn || window.makeBotMove || window.aiMove;
+  if (typeof origTrigger === 'function') {
+    const fnName = origTrigger.name || 'triggerBotTurn';
+    window[fnName] = async function (...args) {
+      if (window.state?.selectedBot?.id === 'rapfi-nnue') {
+        const oppSub = document.getElementById('opp-sub');
+        if (oppSub) oppSub.textContent = 'Rapfi NNUE thinking...';
+        const aiColor = state.aiColor || (state.myColor === 1 ? 2 : 1);
+        const move = await thinkWithRapfi(state.board, aiColor, 1500);
+        if (move && typeof window.placeStone === 'function') {
+          window.placeStone(move[0], move[1], aiColor);
+          return;
+        }
+      }
+      return origTrigger.apply(this, args);
+    };
+  }
+})();
+</script>
