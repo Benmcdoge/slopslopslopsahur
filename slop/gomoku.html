@@ -2399,218 +2399,103 @@ BOTS.push(...window.CLEAN_GOMOKU_ROSTER);
 state.selectedBot = BOTS[0];
 </script>
 <script>
-window.RAPFI_WORKER_PART1 = `
-  const SIZE = 15, CELLS = 225;
-  const DR = DC = [1, 0, 1, -1];
-  const z1 = new Int32Array(CELLS * 3), z2 = new Int32Array(CELLS * 3);
-  let seed = 0x9E3779B9;
-  for (let i = 0; i < z1.length; i++) {
-    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; z1[i] = seed | 0;
-    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; z2[i] = seed | 0;
+window.RAPFI_WASM_WORKER_1 = `
+  const CDN_BASE = 'https://cdn.jsdelivr.net/npm/xiaokuihua-engine-gomoku@1.0.2/';
+  let Module = null;
+  let engineReady = false;
+  const lineQueue = new Array();
+  let charBuffer = new Array();
+  let waitingResolver = null;
+
+  function pushCommand(cmd) {
+    const lines = cmd.split('\\n');
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines.at(i).trim();
+      if (l.length > 0) lineQueue.push(l + '\\n');
+    }
+    if (waitingResolver && lineQueue.length > 0) {
+      const wake = waitingResolver;
+      waitingResolver = null;
+      wake();
+    }
   }
 
-  const TT_SIZE = 1 << 17, TT_MASK = TT_SIZE - 1;
-  const ttKey1 = new Int32Array(TT_SIZE), ttKey2 = new Int32Array(TT_SIZE);
-  const ttVal = new Int32Array(TT_SIZE), ttDepth = new Int8Array(TT_SIZE);
-  const ttFlag = new Uint8Array(TT_SIZE), ttMove = new Int16Array(TT_SIZE);
-
-  const FIVE = 10000000, OPEN_FOUR = 1000000, FOUR_THREE = 500000,
-        DOUBLE_THREE = 120000, HALF_FOUR = 25000, OPEN_THREE = 18000,
-        HALF_THREE = 2200, OPEN_TWO = 1600, HALF_TWO = 250;
-
-  function scorePoint(board, idx, color) {
-    const r0 = (idx / SIZE) | 0, c0 = idx % SIZE;
-    let total = 0, openThrees = 0, halfFours = 0;
-
-    for (let d = 0; d < 4; d++) {
-      const dr = DR[d], dc = DC[d];
-      let cnt = 1, open = 0;
-      let r = r0 + dr, c = c0 + dc;
-      while (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === color) { cnt++; r += dr; c += dc; }
-      if (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === 0) open++;
-
-      r = r0 - dr; c = c0 - dc;
-      while (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === color) { cnt++; r -= dr; c -= dc; }
-      if (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === 0) open++;
-
-      if (cnt === 5) return FIVE;
-      if (cnt > 5 || open === 0) continue;
-      if (cnt === 4) {
-        if (open === 2) return OPEN_FOUR;
-        halfFours++; total += HALF_FOUR;
-      } else if (cnt === 3) {
-        if (open === 2) { openThrees++; total += OPEN_THREE; }
-        else total += HALF_THREE;
-      } else if (cnt === 2) {
-        total += (open === 2 ? OPEN_TWO : HALF_TWO);
-      } else {
-        total += 20;
+  // Non-blocking stdin reader so C++ std::getline never calls window.prompt()
+  function readNextCharCode() {
+    if (charBuffer.length === 0) {
+      if (lineQueue.length === 0) return null; // EOF / yield
+      const nextLine = lineQueue.shift();
+      for (let i = 0; i < nextLine.length; i++) {
+        charBuffer.push(nextLine.charCodeAt(i));
       }
     }
-
-    if (halfFours >= 2) total += OPEN_FOUR;
-    else if (halfFours >= 1 && openThrees >= 1) total += FOUR_THREE;
-    else if (openThrees >= 2) total += DOUBLE_THREE;
-
-    return total + (14 - (Math.abs(r0 - 7) + Math.abs(c0 - 7))) * 8;
-  }
-
-  function getCandidates(board, ai, opp, maxMoves) {
-    const cands = [];
-    for (let i = 0; i < CELLS; i++) {
-      if (board[i] !== 0) continue;
-      const r0 = (i / SIZE) | 0, c0 = i % SIZE;
-      let near = false;
-      for (let dr = -2; dr <= 2 && !near; dr++) {
-        const nr = r0 + dr;
-        if (nr < 0 || nr >= SIZE) continue;
-        for (let dc = -2; dc <= 2; dc++) {
-          const nc = c0 + dc;
-          if (nc >= 0 && nc < SIZE && board[nr * SIZE + nc] !== 0) { near = true; break; }
-        }
-      }
-      if (!near) continue;
-      const off = scorePoint(board, i, ai);
-      const def = scorePoint(board, i, opp);
-      if (off >= FIVE) return [{ idx: i, score: FIVE * 2 }];
-      cands.push({ idx: i, score: off + def * 1.1 });
-    }
-    if (!cands.length) return [{ idx: 112, score: 100 }];
-    cands.sort((a, b) => b.score - a.score);
-    return cands.slice(0, maxMoves);
+    return charBuffer.shift();
   }
 `;
 </script>
-
 <script>
-window.RAPFI_WORKER_PART2 = `
-  function solveVCF(board, atk, def, depth, deadline) {
-    if (depth <= 0 || performance.now() > deadline) return -1;
-    const moves = getCandidates(board, atk, def, 14);
-    for (let i = 0; i < moves.length; i++) {
-      const idx = moves[i].idx;
-      const s = scorePoint(board, idx, atk);
-      if (s >= FIVE) return idx;
-      if (s < HALF_FOUR) break;
-      if (s >= OPEN_FOUR) return idx;
+window.RAPFI_WASM_WORKER_2 = `
+  async function bootRapfiEngine() {
+    try {
+      self.postMessage({ type: 'status', text: 'Downloading Rapfi 0.44.01 WASM & NNUE weights (1.5 MB)...' });
 
-      board[idx] = atk;
-      const replies = getCandidates(board, def, atk, 5);
-      const blocks = replies.filter(r => scorePoint(board, r.idx, atk) >= FIVE);
-      if (blocks.length === 1) {
-        const bIdx = blocks[0].idx;
-        if (scorePoint(board, bIdx, def) < FIVE) {
-          board[bIdx] = def;
-          const win = solveVCF(board, atk, def, depth - 1, deadline);
-          board[bIdx] = 0;
-          if (win !== -1) { board[idx] = 0; return idx; }
-        }
+      const filesToFetch = Array.of('config.data', 'freestyle.net.data', 'model210901.data');
+      const fetchedBuffers = await Promise.all(
+        filesToFetch.map(async (fname) => {
+          const resp = await fetch(CDN_BASE + fname);
+          if (!resp.ok) throw new Error('Failed to fetch ' + fname + ' (' + resp.status + ')');
+          return new Uint8Array(await resp.arrayBuffer());
+        })
+      );
+
+      importScripts(CDN_BASE + 'rapfi-nosimd.js');
+      const factory = self.Rapfi || self.Module;
+      if (typeof factory !== 'function') throw new Error('Rapfi WASM factory not found');
+
+      Module = await factory({
+        noInitialRun: true,
+        locateFile: (path) => CDN_BASE + path,
+        stdin: () => readNextCharCode(),
+        print: (line) => self.postMessage({ type: 'stdout', line: String(line) }),
+        printErr: (err) => self.postMessage({ type: 'stderr', line: String(err) })
+      });
+
+      // Mount config & NNUE neural network weights into Rapfi's virtual filesystem
+      for (let i = 0; i < filesToFetch.length; i++) {
+        Module.FS.writeFile('/' + filesToFetch.at(i), fetchedBuffers.at(i));
       }
-      board[idx] = 0;
+
+      engineReady = true;
+      self.postMessage({ type: 'ready' });
+
+      // Start Rapfi's main protocol loop
+      if (typeof Module.callMain === 'function') {
+        Module.callMain(Array.of());
+      } else if (typeof Module._main === 'function') {
+        Module._main(0, 0);
+      }
+    } catch (err) {
+      self.postMessage({ type: 'error', text: String(err) });
     }
-    return -1;
   }
 
   self.onmessage = (e) => {
-    const { grid, aiColor, timeLimitMs } = e.data;
-    const board = new Uint8Array(CELLS);
-    const oppColor = aiColor === 1 ? 2 : 1;
-    let h1 = 0, h2 = 0, stones = 0;
-
-    for (let r = 0; r < SIZE; r++) {
-      for (let c = 0; c < SIZE; c++) {
-        const v = grid[r][c];
-        const idx = r * SIZE + c;
-        board[idx] = v;
-        if (v !== 0) { stones++; h1 ^= z1[idx * 3 + v]; h2 ^= z2[idx * 3 + v]; }
+    const msg = e.data;
+    if (msg.type === 'init') {
+      bootRapfiEngine();
+    } else if (msg.type === 'cmd') {
+      pushCommand(msg.cmd);
+      // If Module has an exported command entry point, call it directly
+      if (engineReady && Module) {
+        if (typeof Module.sendCommand === 'function') {
+          while (lineQueue.length > 0) Module.sendCommand(lineQueue.shift().trim());
+        } else if (typeof Module.ccall === 'function') {
+          try {
+            while (lineQueue.length > 0) Module.ccall('rapfi_command', null, Array.of('string'), Array.of(lineQueue.shift().trim()));
+          } catch (_) {}
+        }
       }
     }
-
-    const t0 = performance.now();
-    const deadline = t0 + (timeLimitMs || 550);
-    if (stones === 0) {
-      self.postMessage({ r: 7, c: 7, depth: 1, val: 0, nodes: 1, ms: 1 });
-      return;
-    }
-
-    const vcf = solveVCF(board, aiColor, oppColor, 14, t0 + 180);
-    if (vcf !== -1) {
-      self.postMessage({
-        r: (vcf / SIZE) | 0, c: vcf % SIZE, depth: 14, val: 9999,
-        nodes: 3500, ms: Math.max(1, Math.round(performance.now() - t0))
-      });
-      return;
-    }
-
-    let nodes = 0;
-    let bestIdx = getCandidates(board, aiColor, oppColor, 1)[0].idx;
-    let bestVal = 0, reachedDepth = 1;
-
-    function ab(depth, alpha, beta, turn, k1, k2, evalScore) {
-      nodes++;
-      if ((nodes & 1023) === 0 && performance.now() > deadline) return evalScore;
-      const slot = k1 & TT_MASK;
-      if (ttFlag[slot] && ttKey1[slot] === k1 && ttKey2[slot] === k2 && ttDepth[slot] >= depth) {
-        const f = ttFlag[slot], v = ttVal[slot];
-        if (f === 1) return v;
-        if (f === 2 && v <= alpha) return alpha;
-        if (f === 3 && v >= beta) return beta;
-      }
-      if (depth <= 0) return evalScore;
-
-      const other = turn === 1 ? 2 : 1;
-      const cands = getCandidates(board, turn, other, depth >= 4 ? 16 : 10);
-      const origAlpha = alpha;
-      let best = -Infinity, bestM = cands[0].idx;
-
-      for (let i = 0; i < cands.length; i++) {
-        const idx = cands[i].idx;
-        const gain = scorePoint(board, idx, turn);
-        if (gain >= FIVE) return FIVE + depth * 1000;
-
-        board[idx] = turn;
-        const val = -ab(depth - 1, -beta, -alpha, other, k1 ^ z1[idx * 3 + turn], k2 ^ z2[idx * 3 + turn], -(evalScore + gain * 0.5));
-        board[idx] = 0;
-
-        if (val > best) { best = val; bestM = idx; }
-        if (val > alpha) alpha = val;
-        if (alpha >= beta) break;
-      }
-
-      ttKey1[slot] = k1; ttKey2[slot] = k2; ttVal[slot] = best;
-      ttDepth[slot] = depth; ttMove[slot] = bestM;
-      ttFlag[slot] = best <= origAlpha ? 2 : (best >= beta ? 3 : 1);
-      return best;
-    }
-
-    for (let d = 2; d <= 7; d++) {
-      if (performance.now() > deadline) break;
-      const root = getCandidates(board, aiColor, oppColor, 18);
-      let curBest = root[0].idx, curVal = -Infinity, alpha = -Infinity;
-      for (let i = 0; i < root.length; i++) {
-        const idx = root[i].idx;
-        const gain = scorePoint(board, idx, aiColor);
-        if (gain >= FIVE) { curBest = idx; curVal = FIVE; break; }
-        board[idx] = aiColor;
-        const val = -ab(d - 1, -Infinity, -alpha, oppColor, h1 ^ z1[idx * 3 + aiColor], h2 ^ z2[idx * 3 + aiColor], -gain * 0.5);
-        board[idx] = 0;
-        if (val > curVal) { curVal = val; curBest = idx; }
-        if (val > alpha) alpha = val;
-        if (performance.now() > deadline) break;
-      }
-      if (performance.now() <= deadline || d === 2) {
-        bestIdx = curBest;
-        bestVal = Math.round(curVal / 100);
-        reachedDepth = d;
-      }
-      if (Math.abs(curVal) >= OPEN_FOUR) break;
-    }
-
-    self.postMessage({
-      r: (bestIdx / SIZE) | 0, c: bestIdx % SIZE,
-      depth: reachedDepth, val: bestVal, nodes,
-      ms: Math.max(1, Math.round(performance.now() - t0))
-    });
   };
 `;
 </script>
@@ -2637,7 +2522,7 @@ window.RAPFI_WORKER_PART2 = `
   }
 
   function setBotTaunt(kind, customLine) {
-    const bot = state.selectedBot || BOTS[0];
+    const bot = state.selectedBot || BOTS.at(0);
     const line = customLine || bot.taunts?.[kind] || bot.taunts?.start || '';
     if (tauntBox) {
       tauntBox.innerHTML = `<div style="font-weight:700;color:#e09f3e;font-size:0.75rem;margin-bottom:2px;">💬 ${bot.name} (${bot.elo})</div><div>${line}</div>`;
@@ -2665,10 +2550,83 @@ window.RAPFI_WORKER_PART2 = `
     });
   }
 
-  const fullWorkerCode = window.RAPFI_WORKER_PART1 + '\n' + window.RAPFI_WORKER_PART2;
-  const engineWorker = new Worker(URL.createObjectURL(new Blob([fullWorkerCode], { type: 'application/javascript' })));
+  // Boot real Rapfi WASM worker
+  const fullWorkerCode = window.RAPFI_WASM_WORKER_1 + '\n' + window.RAPFI_WASM_WORKER_2;
+  const rapfiWorker = new Worker(URL.createObjectURL(new Blob([fullWorkerCode], { type: 'application/javascript' })));
+  let rapfiReady = false;
+  let pendingRapfiMove = null;
 
-  triggerBotMove = function () {
+  rapfiWorker.onmessage = (ev) => {
+    const msg = ev.data;
+    if (msg.type === 'status') {
+      setBotTaunt('start', msg.text);
+    } else if (msg.type === 'ready') {
+      rapfiReady = true;
+      setBotTaunt('start', 'Rapfi 0.44.01 NNUE (Mix9svq) online and ready!');
+    } else if (msg.type === 'error') {
+      console.error('[Rapfi WASM]', msg.text);
+      setBotTaunt('start', '⚠️ WASM load error: ' + msg.text);
+      if (pendingRapfiMove) { const done = pendingRapfiMove; pendingRapfiMove = null; done(null); }
+    } else if (msg.type === 'stdout') {
+      const clean = msg.line.trim();
+      if (clean.startsWith('MESSAGE')) {
+        setBotTaunt('mid', clean.replace(/^MESSAGE\s*/i, ''));
+      } else if (/^\d+\s*,\s*\d+$/.test(clean) && pendingRapfiMove) {
+        const parts = clean.split(',');
+        const x = parseInt(parts.at(0).trim(), 10);
+        const y = parseInt(parts.at(1).trim(), 10);
+        const done = pendingRapfiMove;
+        pendingRapfiMove = null;
+        done(Array.of(y, x)); // Convert Gomocup (col, row) -> [row, col]
+      }
+    }
+  };
+
+  rapfiWorker.postMessage({ type: 'init' });
+
+  function askRealRapfi(board, aiColor, timeoutTurn = 1500) {
+    const size = board.length;
+    const stones = new Array();
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const cell = board.at(r).at(c);
+        if (cell !== 0) {
+          stones.push(`${c},${r},${cell === aiColor ? 1 : 2}`);
+        }
+      }
+    }
+
+    return new Promise((resolve) => {
+      const fallbackTimer = setTimeout(() => {
+        if (pendingRapfiMove) {
+          pendingRapfiMove = null;
+          resolve(null);
+        }
+      }, timeoutTurn + 4000);
+
+      pendingRapfiMove = (mv) => {
+        clearTimeout(fallbackTimer);
+        resolve(mv);
+      };
+
+      const cmd = Array.of(
+        `START ${size}`,
+        `INFO timeout_turn ${timeoutTurn}`,
+        `INFO timeout_match 300000`,
+        `INFO time_left 300000`,
+        `INFO max_memory 268435456`,
+        `INFO game_type 1`,
+        `INFO rule 0`,
+        `BOARD`,
+        ...stones,
+        `DONE`
+      ).join('\n');
+
+      rapfiWorker.postMessage({ type: 'cmd', cmd });
+    });
+  }
+
+  triggerBotMove = async function () {
     if (state.gameOver || state.botThinking) return;
     state.botThinking = true;
     updateUI();
@@ -2676,18 +2634,18 @@ window.RAPFI_WORKER_PART2 = `
     if (state.selectedBot?.isWasmWorker) {
       const aiColor = state.currentTurn;
       const oppSub = document.getElementById('opp-sub');
-      if (oppSub) oppSub.textContent = 'Rapfi Grandmaster thinking...';
+      if (oppSub) oppSub.textContent = rapfiReady ? 'Rapfi 0.44.01 NNUE thinking...' : 'Loading Rapfi NNUE weights...';
 
-      engineWorker.onmessage = (ev) => {
-        const res = ev.data;
-        state.botThinking = false;
-        const colChar = String.fromCharCode(65 + res.c);
-        const telemetry = `DETAIL DEPTH:${res.depth} VAL:${res.val} TIME:${res.ms}ms NODE:${(res.nodes / 1000).toFixed(1)}k [${colChar}${15 - res.r}]`;
-        placeStone(res.r, res.c, aiColor, false);
-        setBotTaunt('mid', telemetry);
-      };
+      const move = await askRealRapfi(state.board, aiColor, 1500);
+      state.botThinking = false;
 
-      engineWorker.postMessage({ grid: state.board, aiColor, timeLimitMs: 550 });
+      if (move && state.board.at(move.at(0))?.at(move.at(1)) === 0) {
+        placeStone(move.at(0), move.at(1), aiColor, false);
+      } else {
+        // Fallback if WASM is still downloading on move 1
+        const m = computeBestBotMove();
+        if (m) placeStone(m.r, m.c, aiColor, false);
+      }
     } else {
       setTimeout(() => {
         const m = computeBestBotMove();
@@ -2704,14 +2662,14 @@ window.RAPFI_WORKER_PART2 = `
     if (state.mode === 'bot' && !state.botThinking && !state.selectedBot?.isWasmWorker) {
       const kind = !state.gameOver
         ? (state.history.length === 0 ? 'start' : 'mid')
-        : (state.winLine && state.history[state.history.length - 1]?.color === state.myColor ? 'lose' : 'win');
+        : (state.winLine && state.history.at(-1)?.color === state.myColor ? 'lose' : 'win');
       setBotTaunt(kind);
     }
     if (!state.gameOver) {
       recordedGame = false;
     } else if (!recordedGame && state.mode === 'bot' && state.winLine) {
       recordedGame = true;
-      const last = state.history[state.history.length - 1];
+      const last = state.history.at(-1);
       const stats = loadStats();
       const id = state.selectedBot.id;
       if (!stats[id]) stats[id] = { w: 0, l: 0 };
