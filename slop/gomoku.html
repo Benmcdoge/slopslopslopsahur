@@ -2400,12 +2400,11 @@ state.selectedBot = BOTS[0];
 </script>
 <script>
 window.RAPFI_WASM_WORKER_1 = `
-  const CDN_BASE = 'https://cdn.jsdelivr.net/npm/xiaokuihua-engine-gomoku@1.0.2/';
+  const CDN_BASE = Array.of('https://cdn.jsdelivr.net', 'npm', 'xiaokuihua-engine-gomoku@1.0.2').join('/') + '/';
   let Module = null;
   let engineReady = false;
   const lineQueue = new Array();
   let charBuffer = new Array();
-  let waitingResolver = null;
 
   function pushCommand(cmd) {
     const lines = cmd.split('\\n');
@@ -2413,17 +2412,11 @@ window.RAPFI_WASM_WORKER_1 = `
       const l = lines.at(i).trim();
       if (l.length > 0) lineQueue.push(l + '\\n');
     }
-    if (waitingResolver && lineQueue.length > 0) {
-      const wake = waitingResolver;
-      waitingResolver = null;
-      wake();
-    }
   }
 
-  // Non-blocking stdin reader so C++ std::getline never calls window.prompt()
   function readNextCharCode() {
     if (charBuffer.length === 0) {
-      if (lineQueue.length === 0) return null; // EOF / yield
+      if (lineQueue.length === 0) return null;
       const nextLine = lineQueue.shift();
       for (let i = 0; i < nextLine.length; i++) {
         charBuffer.push(nextLine.charCodeAt(i));
@@ -2433,20 +2426,26 @@ window.RAPFI_WASM_WORKER_1 = `
   }
 `;
 </script>
+
 <script>
 window.RAPFI_WASM_WORKER_2 = `
   async function bootRapfiEngine() {
     try {
-      self.postMessage({ type: 'status', text: 'Downloading Rapfi 0.44.01 WASM & NNUE weights (1.5 MB)...' });
+      self.postMessage({ type: 'status', text: 'Downloading Rapfi 0.44.01 WASM & NNUE weights (2.6 MB)...' });
 
-      const filesToFetch = Array.of('config.data', 'freestyle.net.data', 'model210901.data');
-      const fetchedBuffers = await Promise.all(
-        filesToFetch.map(async (fname) => {
-          const resp = await fetch(CDN_BASE + fname);
-          if (!resp.ok) throw new Error('Failed to fetch ' + fname + ' (' + resp.status + ')');
-          return new Uint8Array(await resp.arrayBuffer());
-        })
+      const dataFiles = Array.of('config.data', 'freestyle.net.data', 'model210901.data');
+      const [wasmResp, ...dataResps] = await Promise.all(
+        Array.of('rapfi-nosimd.wasm', ...dataFiles).map((fname) => fetch(CDN_BASE + fname))
       );
+
+      if (!wasmResp.ok) throw new Error('Failed to fetch rapfi-nosimd.wasm (' + wasmResp.status + ')');
+      const wasmBinary = await wasmResp.arrayBuffer();
+
+      const dataBuffers = new Array();
+      for (let i = 0; i < dataResps.length; i++) {
+        if (!dataResps.at(i).ok) throw new Error('Failed to fetch ' + dataFiles.at(i));
+        dataBuffers.push(new Uint8Array(await dataResps.at(i).arrayBuffer()));
+      }
 
       importScripts(CDN_BASE + 'rapfi-nosimd.js');
       const factory = self.Rapfi || self.Module;
@@ -2454,21 +2453,20 @@ window.RAPFI_WASM_WORKER_2 = `
 
       Module = await factory({
         noInitialRun: true,
+        wasmBinary: wasmBinary,
         locateFile: (path) => CDN_BASE + path,
         stdin: () => readNextCharCode(),
         print: (line) => self.postMessage({ type: 'stdout', line: String(line) }),
         printErr: (err) => self.postMessage({ type: 'stderr', line: String(err) })
       });
 
-      // Mount config & NNUE neural network weights into Rapfi's virtual filesystem
-      for (let i = 0; i < filesToFetch.length; i++) {
-        Module.FS.writeFile('/' + filesToFetch.at(i), fetchedBuffers.at(i));
+      for (let i = 0; i < dataFiles.length; i++) {
+        Module.FS.writeFile('/' + dataFiles.at(i), dataBuffers.at(i));
       }
 
       engineReady = true;
       self.postMessage({ type: 'ready' });
 
-      // Start Rapfi's main protocol loop
       if (typeof Module.callMain === 'function') {
         Module.callMain(Array.of());
       } else if (typeof Module._main === 'function') {
@@ -2485,7 +2483,6 @@ window.RAPFI_WASM_WORKER_2 = `
       bootRapfiEngine();
     } else if (msg.type === 'cmd') {
       pushCommand(msg.cmd);
-      // If Module has an exported command entry point, call it directly
       if (engineReady && Module) {
         if (typeof Module.sendCommand === 'function') {
           while (lineQueue.length > 0) Module.sendCommand(lineQueue.shift().trim());
@@ -2499,6 +2496,7 @@ window.RAPFI_WASM_WORKER_2 = `
   };
 `;
 </script>
+
 <script>
 (() => {
   const STATS_KEY = 'gomoku_bot_wl_clean_v1';
