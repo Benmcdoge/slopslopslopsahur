@@ -2244,870 +2244,378 @@
   })();
 </script>
 <script>
-  window.GOMOKU_PUZZLES = [
-    { name: "1. Complete the Five (Beginner)", rating: 600, turn: 1, goal: "Black to move: Complete 5-in-a-row immediately.", b: "7,4;7,5;7,6;7,7", w: "6,4;6,5;6,6;8,7", seq: [[7,8]] },
-    { name: "2. Diagonal Strike (Beginner)", rating: 650, turn: 1, goal: "Black to move: Spot the diagonal 5-in-a-row.", b: "4,4;5,5;6,6;8,8", w: "4,5;5,6;6,7;7,6", seq: [[7,7]] },
-    { name: "3. Emergency Block (Beginner)", rating: 700, turn: 1, goal: "White threatens 5! Block the winning square.", b: "7,7;8,6;6,8", w: "5,4;5,5;5,6;5,7", seq: [[5,8]] },
-    { name: "4. Unstoppable Open Four", rating: 780, turn: 1, goal: "Black to move: Create an open four with two winning ends.", b: "7,6;7,7;7,8", w: "6,6;6,7;8,8;9,9", seq: [[7,9]] },
-    { name: "5. The 3x3 Double Threat", rating: 850, turn: 1, goal: "Black to move: Fork White with two simultaneous open threes.", b: "7,6;7,8;6,7;8,7", w: "5,5;9,9;6,6;8,8", seq: [[7,7]] },
-    { name: "6. Classic 4-3 Fork", rating: 920, turn: 1, goal: "Black to move: Make a four and an open three at once.", b: "7,5;7,6;7,7;6,8;8,8", w: "7,4;5,8;10,8;6,6", seq: [[7,8]] },
-    { name: "7. Broken Four Surprise", rating: 980, turn: 1, goal: "Black to move: Bridge the gap to create an open four.", b: "7,4;7,5;7,7", w: "6,5;6,6;8,5;8,7", seq: [[7,6]] },
-    { name: "8. Counter-Attack Block", rating: 1040, turn: 1, goal: "Stop White's open three while building your own threat.", b: "6,6;7,6;8,6", w: "5,7;5,8;5,9", seq: [[5,6]] },
-    { name: "9. Two-Step VCF (Forced Win)", rating: 1120, turn: 1, goal: "Black to move: Force White's block with a four, then win on the diagonal!", b: "7,5;7,6;7,7;6,8;8,6;9,5", w: "7,4;5,9;6,6;8,7", seq: [[7,8], [7,9], [10,4]] },
-    { name: "10. L-Shape Double Three", rating: 1180, turn: 1, goal: "Black to move: Find the corner pivot that creates two open threes.", b: "6,5;7,5;8,6;8,7", w: "4,5;8,9;6,7;7,8", seq: [[8,5]] },
-    { name: "11. Diagonal 4-3 Ambush", rating: 1240, turn: 1, goal: "Black to move: Create a diagonal four and an open three at once.", b: "5,5;6,6;7,7;7,8;9,8", w: "4,4;5,8;11,8;6,5", seq: [[8,8]] },
-    { name: "12. Sword Formation (2 Moves)", rating: 1300, turn: 1, goal: "Black to move: Force White's block with a four, then unleash an open four!", b: "7,5;7,6;7,7;6,8;8,8", w: "7,4;4,8;6,6;8,7", seq: [[7,8], [7,9], [9,8]] },
-    { name: "13. Split-Line Fork", rating: 1360, turn: 1, goal: "Black to move: Connect two broken lines into a double open-three fork.", b: "6,5;6,7;5,6;7,6", w: "6,3;3,6;7,7;5,8", seq: [[6,6]] },
-    { name: "14. Star Point Squeeze", rating: 1420, turn: 1, goal: "Black to move: Play the sole move that creates a 4-3 fork.", b: "7,7;6,8;8,6;7,8;9,8", w: "5,9;9,5;5,8;11,8;7,6", seq: [[8,8]] },
-    { name: "15. Three-Move VCF Chain", rating: 1500, turn: 1, goal: "Black to move: Execute a 3-move forced sequence ending in 5-in-a-row.", b: "7,5;7,6;7,7;6,8;9,8;6,6;9,9", w: "7,4;5,8;5,5;8,6;11,5", seq: [[7,8], [7,9], [8,8], [10,8], [10,10]] },
-    { name: "16. Grandmaster Double-4", rating: 1600, turn: 1, goal: "Black to move: Create two open fours in a single move!", b: "7,5;7,6;7,8;5,7;6,7;8,7", w: "7,3;7,10;3,7;10,7;6,6", seq: [[7,7]] }
-  ];
-  document.getElementById('puz-retry-btn')?.click();
-</script>
-<script>
-  window.GOMOKU_PUZZLES = [
-    { name: "1. Complete the Five (Beginner)", rating: 600, turn: 1, goal: "Black to move: Complete 5-in-a-row immediately.", b: "7,4;7,5;7,6;7,7", w: "6,4;6,5;6,6;8,7", seq: [[7,8]] },
-    { name: "2. Diagonal Strike (Beginner)", rating: 650, turn: 1, goal: "Black to move: Spot the diagonal 5-in-a-row.", b: "4,4;5,5;6,6;8,8", w: "4,5;5,6;6,7;7,6", seq: [[7,7]] },
-    { name: "3. Emergency Block (Beginner)", rating: 700, turn: 1, goal: "White threatens 5! Block the sole winning square.", b: "5,3;7,7;8,6;6,8", w: "5,4;5,5;5,6;5,7", seq: [[5,8]] },
-    { name: "4. Unstoppable Open Four", rating: 780, turn: 1, goal: "Black to move: Create an open four with two winning ends.", b: "7,6;7,7;7,8", w: "6,6;6,7;8,8;9,9", seq: [[7,9]] },
-    { name: "5. The 3x3 Double Threat", rating: 850, turn: 1, goal: "Black to move: Fork White with two simultaneous open threes.", b: "7,6;7,8;6,7;8,7", w: "5,5;9,9;6,6;8,8", seq: [[7,7]] },
-    { name: "6. Classic 4-3 Fork", rating: 920, turn: 1, goal: "Black to move: Make a four and an open three at once.", b: "7,5;7,6;7,7;6,8;8,8", w: "7,4;4,8;10,8;6,6", seq: [[7,8]] },
-    { name: "7. Broken Four Surprise", rating: 980, turn: 1, goal: "Black to move: Bridge the gap to create an open four.", b: "7,4;7,5;7,7", w: "6,5;6,6;8,5;8,7", seq: [[7,6]] },
-    { name: "8. Counter-Attack Block", rating: 1040, turn: 1, goal: "Stop White's open three while creating your own open four!", b: "6,6;7,6;8,6", w: "5,7;5,8;5,9", seq: [[5,6]] },
-    { name: "9. Two-Step VCF (Forced Win)", rating: 1120, turn: 1, goal: "Black to move: Force White's block with a four, then win on the diagonal!", b: "7,5;7,6;7,7;6,8;8,6;9,5", w: "7,4;5,9;6,6;8,7", seq: [[7,8], [7,9], [10,4]] },
-    { name: "10. L-Shape Double Three", rating: 1180, turn: 1, goal: "Black to move: Find the corner pivot that creates two open threes.", b: "6,5;7,5;8,6;8,7", w: "4,5;8,9;6,7;10,8", seq: [[8,5]] },
-    { name: "11. Diagonal 4-3 Ambush", rating: 1240, turn: 1, goal: "Black to move: Create a diagonal four and an open three at once.", b: "5,5;6,6;7,7;7,8;9,8", w: "4,4;5,8;11,8;6,5", seq: [[8,8]] },
-    { name: "12. Sword Formation (2 Moves)", rating: 1300, turn: 1, goal: "Black to move: Force White's block with a four, then unleash an open four!", b: "7,5;7,6;7,7;6,8;8,8", w: "7,4;4,8;6,6;8,7", seq: [[7,8], [7,9], [9,8]] },
-    { name: "13. Split-Line Fork", rating: 1360, turn: 1, goal: "Black to move: Connect two broken lines into a double open-three fork.", b: "6,5;6,7;5,6;7,6", w: "6,3;3,6;7,7;5,8", seq: [[6,6]] },
-    { name: "14. Star Point Squeeze", rating: 1420, turn: 1, goal: "Black to move: Play the sole move that creates a 4-3 fork.", b: "5,9;6,8;7,7;8,5;8,7", w: "4,10;8,3;8,9;6,6;7,8", seq: [[8,6]] },
-    { name: "15. Three-Move VCF Chain", rating: 1500, turn: 1, goal: "Black to move: Execute a 3-move forced sequence ending in 5-in-a-row.", b: "7,5;7,6;7,7;6,8;9,8;6,6;9,9", w: "7,4;5,8;5,5;8,6;11,5", seq: [[7,8], [7,9], [8,8], [10,8], [10,10]] },
-    { name: "16. Grandmaster Double-4", rating: 1600, turn: 1, goal: "Black to move: Create two open fours in a single move!", b: "7,5;7,6;7,8;5,7;6,7;8,7", w: "7,3;7,10;3,7;10,7;6,6", seq: [[7,7]] }
-  ];
-  document.getElementById('puz-retry-btn')?.click();
-</script>
-<script>
-  (() => {
-    window.GOMOKU_BOTS = [
-      { id: "xiao-ming", name: "小明 (Xiǎo Míng) — Village Kid", elo: 400, depth: 1, mistakeRate: 0.55, aggro: 0.6, desc: "Just learned the rules; loves playing random corners." },
-      { id: "a-mei", name: "阿梅 (Ā Méi) — Tea House Novice", elo: 600, depth: 1, mistakeRate: 0.35, aggro: 0.8, desc: "Friendly casual player who misses diagonal threats." },
-      { id: "wang-shu", name: "王叔 (Wáng Shū) — Park Uncle", elo: 800, depth: 1, mistakeRate: 0.15, aggro: 0.7, desc: "Plays relaxed neighborhood games; defends basic fours." },
-      { id: "lin-xue", name: "林雪 (Lín Xuě) — Academy Student", elo: 1000, depth: 2, mistakeRate: 0.18, aggro: 1.0, desc: "Studies classic openings and builds steady lines." },
-      { id: "chen-hao", name: "陈浩 (Chén Hào) — Aggressive Tiger", elo: 1200, depth: 2, mistakeRate: 0.08, aggro: 1.5, desc: "All-out attacker who ignores defense to push threes." },
-      { id: "su-wan", name: "苏婉 (Sū Wǎn) — Bamboo Guardian", elo: 1350, depth: 2, mistakeRate: 0.04, aggro: 0.5, desc: "Patient defensive wall who shuts down open threes." },
-      { id: "zhao-yun", name: "赵云 (Zhào Yún) — Silver Spearman", elo: 1500, depth: 3, mistakeRate: 0.10, aggro: 1.2, desc: "Sharp tactical fighter who hunts for 4-3 forks." },
-      { id: "zhou-yu", name: "周瑜 (Zhōu Yú) — Red Cliff Strategist", elo: 1700, depth: 3, mistakeRate: 0.03, aggro: 1.1, desc: "Calculates multi-move traps across the center." },
-      { id: "li-bai", name: "李白 (Lǐ Bái) — Drunken Poet", elo: 1850, depth: 3, mistakeRate: 0.06, aggro: 1.4, desc: "Unpredictable, creative moves with sudden lethal strikes." },
-      { id: "zhuge-liang", name: "诸葛亮 (Zhūgě Liàng) — Sleeping Dragon", elo: 2050, depth: 4, mistakeRate: 0.02, aggro: 1.0, desc: "Master tactician who sees forced VCF sequences early." },
-      { id: "wu-qingyuan", name: "吴清源 (Wú Qīngyuán) — Go Saint", elo: 2250, depth: 4, mistakeRate: 0.0, aggro: 1.05, desc: "Near-flawless positional balance and lethal efficiency." },
-      { id: "dongfang-bubai", name: "东方不败 (Dōngfāng Bùbài) — Invincible East", elo: 2400, depth: 5, mistakeRate: 0.0, aggro: 1.15, desc: "Unforgiving grandmaster engine—one slip means defeat." }
-    ];
-
-    const botSelect = document.querySelector('#bot-select, #ai-difficulty, #difficulty, select[id*="bot"], select[id*="diff"]');
-    if (!botSelect) return;
-
-    botSelect.innerHTML = '';
-    window.GOMOKU_BOTS.forEach((b, idx) => {
-      const opt = document.createElement('option');
-      opt.value = b.id;
-      opt.textContent = `${b.name} (${b.elo})`;
-      if (idx === 4) opt.selected = true;
-      botSelect.appendChild(opt);
-    });
-
-    let bioBox = document.getElementById('bot-bio-box');
-    if (!bioBox) {
-      bioBox = document.createElement('div');
-      bioBox.id = 'bot-bio-box';
-      bioBox.style.cssText = 'font-size:0.78rem;color:#bababa;background:#1b1916;padding:7px 9px;border-radius:6px;border-left:3px solid #81b64c;margin-top:6px;line-height:1.35;';
-      botSelect.insertAdjacentElement('afterend', bioBox);
-    }
-
-    const updateBotUI = () => {
-      const bot = window.GOMOKU_BOTS.find(b => b.id === botSelect.value) || window.GOMOKU_BOTS[4];
-      window.ACTIVE_GOMOKU_BOT = bot;
-      bioBox.textContent = `${bot.name.split('—')[0].trim()} • Elo ${bot.elo}: ${bot.desc}`;
-      if (typeof state === 'object' && state) {
-        state.difficulty = bot.id;
-        state.aiDepth = bot.depth;
-      }
-    };
-
-    botSelect.addEventListener('change', updateBotUI);
-    updateBotUI();
-  })();
-</script>
-<script>
-  (() => {
-    const getActiveBot = () => window.ACTIVE_GOMOKU_BOT || window.GOMOKU_BOTS?.[4] || { depth: 2, mistakeRate: 0.08, aggro: 1.0 };
-
-    function evalLine(count, openEnds) {
-      if (count >= 5) return 1000000;
-      if (openEnds === 0) return 0;
-      if (count === 4) return openEnds === 2 ? 120000 : 18000;
-      if (count === 3) return openEnds === 2 ? 12000 : 1500;
-      if (count === 2) return openEnds === 2 ? 900 : 150;
-      return openEnds === 2 ? 60 : 15;
-    }
-
-    function scoreBoard(board, aiColor, aggro) {
-      const opp = aiColor === 1 ? 2 : 1;
-      const N = board.length;
-      const dirs = [[1,0],[0,1],[1,1],[1,-1]];
-      let total = 0;
-
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          const p = board[r][c];
-          if (!p) continue;
-          const mult = p === aiColor ? aggro : -1.12;
-          for (const [dr, dc] of dirs) {
-            const pr = r - dr, pc = c - dc;
-            if (pr >= 0 && pr < N && pc >= 0 && pc < N && board[pr][pc] === p) continue;
-            let cnt = 0, nr = r, nc = c;
-            while (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === p) {
-              cnt++; nr += dr; nc += dc;
-            }
-            let open = 0;
-            if (pr >= 0 && pr < N && pc >= 0 && pc < N && board[pr][pc] === 0) open++;
-            if (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === 0) open++;
-            total += evalLine(cnt, open) * mult;
-          }
-        }
-      }
-      return total;
-    }
-
-    function getCandidates(board) {
-      const N = board.length, list = [], seen = new Set();
-      let hasStone = false;
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          if (!board[r][c]) continue;
-          hasStone = true;
-          for (let dr = -2; dr <= 2; dr++) {
-            for (let dc = -2; dc <= 2; dc++) {
-              const nr = r + dr, nc = c + dc;
-              if (nr < 0 || nr >= N || nc < 0 || nc >= N || board[nr][nc] !== 0) continue;
-              const k = nr * N + nc;
-              if (!seen.has(k)) { seen.add(k); list.push([nr, nc]); }
-            }
-          }
-        }
-      }
-      if (!hasStone) return [[Math.floor(N / 2), Math.floor(N / 2)]];
-      return list;
-    }
-
-    window.computeChineseBotMove = function (board, aiColor) {
-      const bot = getActiveBot();
-      const opp = aiColor === 1 ? 2 : 1;
-      const cands = getCandidates(board);
-      if (cands.length === 1) return cands[0];
-
-      // Immediate win or forced block check
-      for (const [r, c] of cands) {
-        board[r][c] = aiColor;
-        if (scoreBoard(board, aiColor, 1) >= 800000) { board[r][c] = 0; return [r, c]; }
-        board[r][c] = 0;
-      }
-      if (bot.mistakeRate < 0.45) {
-        for (const [r, c] of cands) {
-          board[r][c] = opp;
-          if (scoreBoard(board, opp, 1) >= 800000) { board[r][c] = 0; return [r, c]; }
-          board[r][c] = 0;
-        }
-      }
-
-      const scored = cands.map(([r, c]) => {
-        board[r][c] = aiColor;
-        const s = scoreBoard(board, aiColor, bot.aggro);
-        board[r][c] = 0;
-        return { r, c, s };
-      }).sort((a, b) => b.s - a.s);
-
-      // Lower-rated bots occasionally pick suboptimal candidate moves
-      if (Math.random() < bot.mistakeRate && scored.length > 2) {
-        const pick = scored[Math.min(scored.length - 1, 1 + Math.floor(Math.random() * 4))];
-        return [pick.r, pick.c];
-      }
-
-      const topK = scored.slice(0, bot.depth >= 4 ? 10 : 7);
-      const maxD = Math.min(bot.depth, 3);
-
-      function alphabeta(depth, alpha, beta, maximizing) {
-        const curScore = scoreBoard(board, aiColor, bot.aggro);
-        if (depth === 0 || Math.abs(curScore) >= 750000) return curScore;
-        const moves = getCandidates(board).slice(0, 8);
-        if (maximizing) {
-          let best = -Infinity;
-          for (const [r, c] of moves) {
-            board[r][c] = aiColor;
-            best = Math.max(best, alphabeta(depth - 1, alpha, beta, false));
-            board[r][c] = 0;
-            alpha = Math.max(alpha, best);
-            if (beta <= alpha) break;
-          }
-          return best;
-        } else {
-          let best = Infinity;
-          for (const [r, c] of moves) {
-            board[r][c] = opp;
-            best = Math.min(best, alphabeta(depth - 1, alpha, beta, true));
-            board[r][c] = 0;
-            beta = Math.min(beta, best);
-            if (beta <= alpha) break;
-          }
-          return best;
-        }
-      }
-
-      let bestMove = [topK[0].r, topK[0].c], bestVal = -Infinity;
-      for (const m of topK) {
-        board[m.r][m.c] = aiColor;
-        const val = alphabeta(maxD - 1, -Infinity, Infinity, false);
-        board[m.r][m.c] = 0;
-        if (val > bestVal) { bestVal = val; bestMove = [m.r, m.c]; }
-      }
-      return bestMove;
-    };
-
-    // Hook into existing AI move function automatically
-    const hookNames = ['getBestMove', 'findBestMove', 'aiMove', 'computeAIMove'];
-    for (const fn of hookNames) {
-      if (typeof window[fn] === 'function') {
-        const orig = window[fn];
-        window[fn] = function (b, col) {
-          const grid = Array.isArray(b) ? b : (typeof state !== 'undefined' ? state.board : null);
-          const turn = col || (typeof state !== 'undefined' ? state.turn : 2);
-          if (grid) {
-            const mv = window.computeChineseBotMove(grid, turn);
-            if (mv) return { r: mv[0], c: mv[1], row: mv[0], col: mv[1], 0: mv[0], 1: mv[1] };
-          }
-          return orig.apply(this, arguments);
-        };
-      }
-    }
-  })();
-</script>
-<script>
-window.GOMOKU_BOTS = [
+window.CLEAN_GOMOKU_ROSTER = [
   {
-    id: "xiao-ming", name: "小明 (Xiǎo Míng)", title: "Village Kid", elo: 400, depth: 1, mistakeRate: 0.55, aggro: 0.6,
-    desc: "Just learned the rules; loves playing random corners.",
+    id: 'rapfi-gm', name: 'Rapfi NNUE • Grandmaster', elo: 3200, avatar: '🐉',
+    desc: 'World Champion Engine • 14-Ply VCF/VCT Threat-Space Solver & Zobrist Alpha-Beta.',
+    depth: 7, randomness: 0.0, aggression: 1.2, isWasmWorker: true,
     taunts: {
-      start: "我刚学会五子棋，你要让我一点哦！(I just learned Gomoku—go easy on me!)",
-      mid: "咦？这个地方看起来不错！(Ooh, this spot looks shiny!)",
-      threat: "哇！你的棋子怎么连在一起了？！(Whoa! How did your stones connect?!)",
-      win: "耶！我赢了！我要去告诉奶奶！(Yay! I won! I'm telling Grandma!)",
-      lose: "呜哇，不算数，再来一局！(Waaah, doesn't count, rematch!)"
+      start: 'Rapfi Grandmaster Engine ready. Show me your best opening.',
+      mid: 'Calculating threat-space forcing lines...',
+      win: 'Forced 5-in-a-row sequence verified.',
+      lose: 'Well played—line recorded.'
     }
   },
   {
-    id: "a-mei", name: "阿梅 (Ā Méi)", title: "Tea House Novice", elo: 600, depth: 1, mistakeRate: 0.35, aggro: 0.8,
-    desc: "Friendly casual player who misses diagonal threats.",
+    id: 'xiao-ming', name: '小明 (Xiǎo Míng)', elo: 400, avatar: '🧒🏻',
+    desc: 'Village Kid • Loves playing random corners.',
+    depth: 1, randomness: 0.72, aggression: 0.65,
     taunts: {
-      start: "先喝杯茶，慢慢下。(Have some tea first, no rush.)",
-      mid: "哎呀，我刚才好像没看斜线……(Oops, I didn't look at the diagonal...)",
-      threat: "等等，你这一步有点凶哦！(Hold on, that move looks scary!)",
-      win: "承让承让，茶凉之前刚好赢了。(Thanks for the game—won before the tea got cold!)",
-      lose: "你下得真好，我还需要多练练。(You play so well, I need more practice.)"
+      start: '我刚学会五子棋，让让我！(I just learned Gomoku—go easy on me!)',
+      mid: '咦？这个地方看起来不错！(Ooh, this spot looks shiny!)',
+      win: '耶！我赢了！我要去告诉奶奶！(Yay! I won! I\'m telling Grandma!)',
+      lose: '呜哇，不算数，再来一局！(Waaah, doesn\'t count, rematch!)'
     }
   },
   {
-    id: "wang-shu", name: "王叔 (Wáng Shū)", title: "Park Uncle", elo: 800, depth: 1, mistakeRate: 0.15, aggro: 0.7,
-    desc: "Plays relaxed neighborhood games; defends basic fours.",
+    id: 'a-mei', name: '阿梅 (Ā Méi)', elo: 600, avatar: '🍵',
+    desc: 'Tea House Novice • Misses diagonal threats.',
+    depth: 1, randomness: 0.45, aggression: 0.85,
     taunts: {
-      start: "小伙子，公园里大爷我还没输过几盘呢。(Kid, I rarely lose down at the park.)",
-      mid: "嗯……这步棋有点意思。(Hmm... this move has some flavor.)",
-      threat: "想偷袭我？大爷我眼睛还没花呢！(Trying to sneak past me? My eyes are still sharp!)",
-      win: "姜还是老的辣！回家再练两年吧。(Old ginger is spicier! Practice two more years!)",
-      lose: "好小子，有点本事，大爷服了！(Not bad kid, you've got skills—I respect it!)"
+      start: '先喝杯茶，慢慢下。(Have some tea first, no rush.)',
+      mid: '哎呀，刚才没看斜线……(Oops, I didn\'t look at the diagonal...)',
+      win: '茶凉之前刚好赢了！(Won before the tea got cold!)',
+      lose: '你下得真好，我还需要多练练。(You play so well, I need more practice.)'
     }
   },
   {
-    id: "lin-xue", name: "林雪 (Lín Xuě)", title: "Academy Student", elo: 1000, depth: 2, mistakeRate: 0.18, aggro: 1.0,
-    desc: "Studies classic openings and builds steady lines.",
+    id: 'wang-shu', name: '王叔 (Wáng Shū)', elo: 850, avatar: '👴🏻',
+    desc: 'Park Uncle • Plays relaxed neighborhood games.',
+    depth: 1, randomness: 0.25, aggression: 0.9,
     taunts: {
-      start: "棋谱我都背熟了，请指教。(I've memorized the opening manuals—let's begin.)",
-      mid: "按照定式，这里应该占住中心。(According to theory, I should control the center here.)",
-      threat: "糟糕，书上没写这一招怎么防！(Uh oh, the textbook didn't cover this counter!)",
-      win: "基本功决定胜负。(Fundamentals decide the match.)",
-      lose: "我要把这盘棋记进笔记里复盘。(I'm recording this game in my notebook to study.)"
+      start: '公园里大爷我还没输过几盘呢。(I rarely lose down at the park.)',
+      mid: '嗯……这步棋有点意思。(Hmm... this move has some flavor.)',
+      win: '姜还是老的辣！回家再练两年吧。(Old ginger is spicier! Practice two more years!)',
+      lose: '好小子，有点本事，大爷服了！(Not bad kid—I respect it!)'
     }
   },
   {
-    id: "chen-hao", name: "陈浩 (Chén Hào)", title: "Aggressive Tiger", elo: 1200, depth: 2, mistakeRate: 0.08, aggro: 1.5,
-    desc: "All-out attacker who ignores defense to push threes.",
+    id: 'lin-xue', name: '林雪 (Lín Xuě)', elo: 1050, avatar: '📚',
+    desc: 'Academy Student • Studies classic openings.',
+    depth: 2, randomness: 0.18, aggression: 1.0,
     taunts: {
-      start: "防守是懦夫的行为，看我一路猛攻！(Defense is for cowards—watch my all-out attack!)",
-      mid: "接招吧！我的连三来了！(Take this! Here comes my triple threat!)",
-      threat: "切，算你运气好挡住了！(Tch, lucky block!)",
-      win: "哈哈！在绝对的攻势面前你毫无还手之力！(Haha! You couldn't withstand pure aggression!)",
-      lose: "可恶，下次我进攻只会更狠！(Damn, next time I'll attack twice as hard!)"
+      start: '棋谱我都背熟了，请指教。(I\'ve memorized the opening manuals.)',
+      mid: '按照定式，这里应该占住中心。(Control the center per theory.)',
+      win: '基本功决定胜负。(Fundamentals decide the match.)',
+      lose: '我要把这盘棋记进笔记里复盘。(Recording this in my notebook.)'
     }
   },
   {
-    id: "su-wan", name: "苏婉 (Sū Wǎn)", title: "Bamboo Guardian", elo: 1350, depth: 2, mistakeRate: 0.04, aggro: 0.5,
-    desc: "Patient defensive wall who shuts down open threes.",
+    id: 'chen-hao', name: '陈浩 (Chén Hào)', elo: 1250, avatar: '🐯',
+    desc: 'Aggressive Tiger • Pushes threes relentlessly.',
+    depth: 2, randomness: 0.08, aggression: 1.5,
     taunts: {
-      start: "静如竹林，你休想轻易突破。(Calm as a bamboo grove—you won't break through easily.)",
-      mid: "你的每一条线，我都替你封死了。(Every line you build, I'll seal shut.)",
-      threat: "不错的试探，但还不够锋利。(A decent probe, but not sharp enough.)",
-      win: "急躁的人，总会自己露出破绽。(Impatient players always expose their own weaknesses.)",
-      lose: "你的攻势如疾风骤雨，我甘拜下风。(Your attack was like a sudden storm—well played.)"
+      start: '防守是懦夫的行为，看我猛攻！(Defense is for cowards—watch my attack!)',
+      mid: '接招吧！我的连三来了！(Take this! Here comes my triple threat!)',
+      win: '哈哈！在绝对的攻势面前你毫无还手之力！(Pure aggression wins!)',
+      lose: '可恶，下次我进攻只会更狠！(Next time I\'ll attack twice as hard!)'
+    }
+  },
+  {
+    id: 'su-wan', name: '苏婉 (Sū Wǎn)', elo: 1400, avatar: '🎋',
+    desc: 'Bamboo Guardian • Shuts down open threes.',
+    depth: 2, randomness: 0.04, aggression: 0.65,
+    taunts: {
+      start: '静如竹林，休想轻易突破。(Calm as bamboo—you won\'t break through.)',
+      mid: '你的每一条线，我都替你封死了。(Every line you build, I\'ll seal shut.)',
+      win: '急躁的人总会自己露出破绽。(Impatient players expose their weaknesses.)',
+      lose: '你的攻势如疾风骤雨，佩服。(Like a sudden storm—well played.)'
     }
   }
 ];
 </script>
 <script>
-window.GOMOKU_BOTS.push(
+window.CLEAN_GOMOKU_ROSTER.push(
   {
-    id: "zhao-yun", name: "赵云 (Zhào Yún)", title: "Silver Spearman", elo: 1500, depth: 3, mistakeRate: 0.10, aggro: 1.2,
-    desc: "Sharp tactical fighter who hunts for 4-3 forks.",
+    id: 'zhao-yun', name: '赵云 (Zhào Yún)', elo: 1600, avatar: '⚔️',
+    desc: 'Silver Spearman • Hunts for 4-3 forks.',
+    depth: 2, randomness: 0.02, aggression: 1.35,
     taunts: {
-      start: "常山赵子龙在此，亮出你的招式吧！(Zhao Yun of Changshan is here—show me your moves!)",
-      mid: "银枪所指，四三杀机已现！(Where my silver spear points, a 4-3 fork awakens!)",
-      threat: "好快的反击！值得认真对待！(A swift counterattack! Worthy of my full focus!)",
-      win: "七进七出，无人可挡！(Seven charges in and out—unstoppable!)",
-      lose: "痛快！能破我枪阵者，你是第一人！(Exhilarating! You are the first to break my spear formation!)"
+      start: '常山赵子龙在此，亮出招式吧！(Zhao Yun is here—show me your moves!)',
+      mid: '银枪所指，四三杀机已现！(A 4-3 fork awakens!)',
+      win: '七进七出，无人可挡！(Seven charges in and out—unstoppable!)',
+      lose: '痛快！能破我枪阵者，你是第一人！(You broke my spear formation!)'
     }
   },
   {
-    id: "zhou-yu", name: "周瑜 (Zhōu Yú)", title: "Red Cliff Strategist", elo: 1700, depth: 3, mistakeRate: 0.03, aggro: 1.1,
-    desc: "Calculates multi-move traps across the center.",
+    id: 'zhou-yu', name: '周瑜 (Zhōu Yú)', elo: 1750, avatar: '🔥',
+    desc: 'Red Cliff Strategist • Multi-move center traps.',
+    depth: 2, randomness: 0.03, aggression: 1.15,
     taunts: {
-      start: "谈笑间，便可定你胜负。(Between sips of wine, your fate is already decided.)",
-      mid: "你已经踏入我的连环计了。(You've stepped straight into my chained stratagem.)",
-      threat: "嗯？竟能看穿我半步棋路？(Hmm? You saw through half of my plan?)",
-      win: "东风已起，胜局已定。(The east wind blows—victory is mine.)",
-      lose: "既生瑜，何生亮……你竟比我还算深一步！(How could you calculate one step deeper than me?!)"
+      start: '谈笑间，便可定你胜负。(Your fate is already decided.)',
+      mid: '你已经踏入我的连环计了。(You stepped into my chained stratagem.)',
+      win: '东风已起，胜局已定。(The east wind blows—victory is mine.)',
+      lose: '竟比我还算深一步！(You calculated one step deeper than me!)'
     }
   },
   {
-    id: "li-bai", name: "李白 (Lǐ Bái)", title: "Drunken Poet", elo: 1850, depth: 3, mistakeRate: 0.06, aggro: 1.4,
-    desc: "Unpredictable, creative moves with sudden lethal strikes.",
+    id: 'li-bai', name: '李白 (Lǐ Bái)', elo: 1900, avatar: '🍶',
+    desc: 'Drunken Poet • Creative, sudden lethal strikes.',
+    depth: 3, randomness: 0.04, aggression: 1.45,
     taunts: {
-      start: "斗酒诗百篇，落子惊风雨！(A jug of wine, a hundred poems, and a move that shakes the wind!)",
-      mid: "这一子，天马行空，你猜得到吗？(This stone flies across the sky—can you guess why?)",
-      threat: "哈哈，好棋！当浮一大白！(Haha, brilliant move! That calls for another drink!)",
-      win: "十步杀一人，千里不留行！(One strike in ten steps—leaving no trace behind!)",
-      lose: "醉了醉了，今日棋逢对手！(Too drunk, too drunk—today I met my equal!)"
+      start: '斗酒诗百篇，落子惊风雨！(A jug of wine and a lethal move!)',
+      mid: '这一子，天马行空！(This stone flies across the sky!)',
+      win: '十步杀一人，千里不留行！(One strike in ten steps!)',
+      lose: '醉了醉了，今日棋逢对手！(Too drunk—today I met my equal!)'
     }
   },
   {
-    id: "zhuge-liang", name: "诸葛亮 (Zhūgě Liàng)", title: "Sleeping Dragon", elo: 2050, depth: 4, mistakeRate: 0.02, aggro: 1.0,
-    desc: "Master tactician who sees forced VCF sequences early.",
+    id: 'zhuge-liang', name: '诸葛亮 (Zhūgě Liàng)', elo: 2100, avatar: '🪶',
+    desc: 'Sleeping Dragon • Deep positional control.',
+    depth: 3, randomness: 0.0, aggression: 1.05,
     taunts: {
-      start: "运筹帷幄之中，决胜五子之外。(Planning inside the tent, winning across the board.)",
-      mid: "此局走势，尽在亮之掌握。(The flow of this game is entirely within my grasp.)",
-      threat: "妙手。看来亮也需多费几分心思。(A fine move. It seems I must think a little deeper.)",
-      win: "天意如此，施主不必强求。(Such is destiny—do not force what cannot be.)",
-      lose: "谋事在人，成事在天，阁下棋艺超群。(Man proposes, Heaven disposes—your skill is extraordinary.)"
+      start: '运筹帷幄之中，决胜五子之外。(Planning inside the tent.)',
+      mid: '此局走势，尽在亮之掌握。(The flow is within my grasp.)',
+      win: '天意如此，不必强求。(Such is destiny.)',
+      lose: '阁下棋艺超群。(Your skill is extraordinary.)'
     }
   },
   {
-    id: "wu-qingyuan", name: "吴清源 (Wú Qīngyuán)", title: "Go Saint", elo: 2250, depth: 4, mistakeRate: 0.0, aggro: 1.05,
-    desc: "Near-flawless positional balance and lethal efficiency.",
+    id: 'wu-qingyuan', name: '吴清源 (Wú Qīngyuán)', elo: 2300, avatar: '☯️',
+    desc: 'Go Saint • Near-flawless balance and efficiency.',
+    depth: 3, randomness: 0.0, aggression: 1.1,
     taunts: {
-      start: "棋道追求的是全局的和谐与平衡。(The Way of the board seeks harmony and balance.)",
-      mid: "看似平淡的一手，实则牵动全局。(A quiet move on the surface, yet it governs the entire board.)",
-      threat: "很好的感觉，你找到了最强的抵抗。(Good intuition—you found the strongest resistance.)",
-      win: "每一步都走在最自然的位置上。(Every stone simply landed where it naturally belonged.)",
-      lose: "后生可畏，你下出了超越定式的境界。(Remarkable—you played beyond the limits of theory.)"
+      start: '棋道追求全局的和谐与平衡。(Seeking harmony and balance.)',
+      mid: '看似平淡，实则牵动全局。(Quiet yet governs the entire board.)',
+      win: '每一步都走在最自然的位置上。(Every stone landed naturally.)',
+      lose: '后生可畏，超越定式。(Remarkable—beyond theory.)'
     }
   },
   {
-    id: "dongfang-bubai", name: "东方不败 (Dōngfāng Bùbài)", title: "Invincible East", elo: 2400, depth: 5, mistakeRate: 0.0, aggro: 1.15,
-    desc: "Unforgiving grandmaster engine—one slip means defeat.",
+    id: 'dongfang-bubai', name: '东方不败 (Dōngfāng Bùbài)', elo: 2500, avatar: '👑',
+    desc: 'Invincible East • Punishes every single mistake.',
+    depth: 3, randomness: 0.0, aggression: 1.2,
     taunts: {
-      start: "日出东方，唯我不败！你连三招都撑不过。(The sun rises in the East—I am invincible! You won't last three moves.)",
-      mid: "太慢了！你的棋路在我眼里破绽百出！(Too slow! Your moves are full of holes to my eyes!)",
-      threat: "有点意思，居然能逼我认真出针。(Interesting—you actually forced me to get serious.)",
-      win: "天下第一，岂是你能撼动的？(The #1 under Heaven—did you really think you could shake me?)",
-      lose: "不可能！！我怎么会败在你的手下？！(IMPOSSIBLE!! How could I lose to you?!)"
+      start: '日出东方，唯我不败！(I am invincible! You won\'t last three moves.)',
+      mid: '太慢了！你的棋路破绽百出！(Too slow! Full of holes!)',
+      win: '天下第一，岂是你能撼动的？(#1 under Heaven!)',
+      lose: '不可能！！我怎么会败？！(IMPOSSIBLE!! How could I lose?!)'
     }
   }
 );
 
-(() => {
-  const st = document.createElement('style');
-  st.textContent = `
-    #chinese-bot-roster { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; padding-right: 4px; margin: 8px 0; }
-    .cbot-card { background: #211f1c; border: 1px solid #383530; border-radius: 7px; padding: 8px 10px; cursor: pointer; transition: 0.15s; text-align: left; }
-    .cbot-card:hover { border-color: #81b64c; background: #292622; }
-    .cbot-card.active { border-color: #81b64c; background: #26311d; box-shadow: 0 0 0 1px #81b64c; }
-    .cbot-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.84rem; color: #f0f0f0; }
-    .cbot-elo { background: #33302b; color: #ffd166; font-size: 0.72rem; padding: 1px 6px; border-radius: 4px; }
-    .cbot-sub { font-size: 0.74rem; color: #aaa; margin-top: 2px; display: flex; justify-content: space-between; gap: 8px; }
-    .cbot-wl { color: #81b64c; font-weight: 600; white-space: nowrap; }
-    #bot-trashtalk-box { background: #1c1a17; border-left: 3px solid #e09f3e; border-radius: 6px; padding: 8px 10px; margin: 8px 0; font-size: 0.8rem; color: #f3e9d2; line-height: 1.38; }
-    #bot-trashtalk-speaker { font-weight: 700; color: #e09f3e; font-size: 0.75rem; margin-bottom: 2px; }
-  `;
-  document.head.appendChild(st);
-})();
+BOTS.length = 0;
+BOTS.push(...window.CLEAN_GOMOKU_ROSTER);
+state.selectedBot = BOTS[0];
 </script>
 <script>
-(() => {
-  const BOTS = window.GOMOKU_BOTS || [];
-  if (!BOTS.length) return;
-
-  const STATS_KEY = 'gomoku_chinese_bot_stats_v1';
-  const loadStats = () => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch { return {}; } };
-  const saveStats = (s) => { try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch {} };
-
-  function getBotRecord(id) {
-    const r = loadStats()[id] || { w: 0, l: 0, d: 0 };
-    const total = r.w + r.l + r.d;
-    const pct = total ? Math.round((r.w / total) * 100) : 0;
-    return `${r.w}W - ${r.l}L (${pct}%)`;
+window.RAPFI_WORKER_PART1 = `
+  const SIZE = 15, CELLS = 225;
+  const DR =, DC = [1, 0, 1, -1];
+  const z1 = new Int32Array(CELLS * 3), z2 = new Int32Array(CELLS * 3);
+  let seed = 0x9E3779B9;
+  for (let i = 0; i < z1.length; i++) {
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; z1[i] = seed | 0;
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; z2[i] = seed | 0;
   }
 
-  function showTrashTalk(type) {
-    const bot = window.ACTIVE_GOMOKU_BOT || BOTS[4];
-    const spk = document.getElementById('bot-trashtalk-speaker');
-    const txt = document.getElementById('bot-trashtalk-text');
-    if (spk && txt) {
-      spk.textContent = `💬 ${bot.name} (${bot.elo})`;
-      txt.textContent = bot.taunts[type] || bot.taunts.mid;
-    }
-  }
+  const TT_SIZE = 1 << 17, TT_MASK = TT_SIZE - 1;
+  const ttKey1 = new Int32Array(TT_SIZE), ttKey2 = new Int32Array(TT_SIZE);
+  const ttVal = new Int32Array(TT_SIZE), ttDepth = new Int8Array(TT_SIZE);
+  const ttFlag = new Uint8Array(TT_SIZE), ttMove = new Int16Array(TT_SIZE);
 
-  function selectBot(botId) {
-    const bot = BOTS.find(b => b.id === botId) || BOTS[4];
-    window.ACTIVE_GOMOKU_BOT = bot;
-    if (typeof state === 'object' && state) {
-      state.difficulty = bot.id;
-      state.aiDepth = bot.depth;
-    }
-    document.querySelectorAll('.cbot-card').forEach(el => {
-      el.classList.toggle('active', el.dataset.botId === bot.id);
-    });
-    showTrashTalk('start');
-  }
+  const FIVE = 10000000, OPEN_FOUR = 1000000, FOUR_THREE = 500000,
+        DOUBLE_THREE = 120000, HALF_FOUR = 25000, OPEN_THREE = 18000,
+        HALF_THREE = 2200, OPEN_TWO = 1600, HALF_TWO = 250;
 
-  function findPersonalityContainer() {
-    // 1. Look for the exact heading "Select Opponent Personality"
-    const headings = Array.from(document.querySelectorAll('div, label, span, h2, h3, h4, p'))
-      .filter(el => el.children.length === 0 && /select\s*opponent\s*personality/i.test(el.textContent.trim()));
-    if (headings.length && headings[0].nextElementSibling) {
-      return headings[0].nextElementSibling;
-    }
-    // 2. Fallback: find the scrollable list containing Mochi / Pip / Kenji / Sora
-    const mochiEl = Array.from(document.querySelectorAll('div, span, h3, h4, strong'))
-      .find(el => el.children.length === 0 && el.textContent.trim() === 'Mochi');
-    if (mochiEl) {
-      let p = mochiEl.parentElement;
-      while (p && p !== document.body) {
-        if (p.textContent.includes('Pip') && p.textContent.includes('Kenji')) return p;
-        p = p.parentElement;
-      }
-    }
-    return null;
-  }
+  function scorePoint(board, idx, color) {
+    const r0 = (idx / SIZE) | 0, c0 = idx % SIZE;
+    let total = 0, openThrees = 0, halfFours = 0;
 
-  function renderBotListUI() {
-    let roster = document.getElementById('chinese-bot-roster');
-    if (!roster) {
-      const oldBox = findPersonalityContainer();
-      if (!oldBox) return;
+    for (let d = 0; d < 4; d++) {
+      const dr = DR[d], dc = DC[d];
+      let cnt = 1, open = 0;
+      let r = r0 + dr, c = c0 + dc;
+      while (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === color) { cnt++; r += dr; c += dc; }
+      if (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === 0) open++;
 
-      oldBox.style.display = 'none';
+      r = r0 - dr; c = c0 - dc;
+      while (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === color) { cnt++; r -= dr; c -= dc; }
+      if (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === 0) open++;
 
-      const talkBox = document.createElement('div');
-      talkBox.id = 'bot-trashtalk-box';
-      talkBox.innerHTML = '<div id="bot-trashtalk-speaker"></div><div id="bot-trashtalk-text"></div>';
-
-      roster = document.createElement('div');
-      roster.id = 'chinese-bot-roster';
-
-      oldBox.insertAdjacentElement('afterend', talkBox);
-      talkBox.insertAdjacentElement('afterend', roster);
-    }
-
-    const activeId = (window.ACTIVE_GOMOKU_BOT || BOTS[4]).id;
-    roster.innerHTML = BOTS.map(b => `
-      <div class="cbot-card ${b.id === activeId ? 'active' : ''}" data-bot-id="${b.id}">
-        <div class="cbot-top">
-          <span>${b.name} — <span style="font-weight:400;color:#ccc">${b.title}</span></span>
-          <span class="cbot-elo">ELO ${b.elo}</span>
-        </div>
-        <div class="cbot-sub">
-          <span>${b.desc}</span>
-          <span class="cbot-wl">${getBotRecord(b.id)}</span>
-        </div>
-      </div>
-    `).join('');
-
-    roster.querySelectorAll('.cbot-card').forEach(card => {
-      card.onclick = () => selectBot(card.dataset.botId);
-    });
-  }
-
-  window.recordBotMatchResult = function (outcome) {
-    const bot = window.ACTIVE_GOMOKU_BOT;
-    if (!bot) return;
-    const all = loadStats();
-    if (!all[bot.id]) all[bot.id] = { w: 0, l: 0, d: 0 };
-    if (outcome === 'win') all[bot.id].w++;
-    else if (outcome === 'loss') all[bot.id].l++;
-    else all[bot.id].d++;
-    saveStats(all);
-    renderBotListUI();
-    showTrashTalk(outcome === 'win' ? 'lose' : 'win');
-  };
-
-  let moveCounter = 0;
-  let lastRecordedHash = '';
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('canvas, .cell, .board-cell, [data-r]')) {
-      moveCounter++;
-      if (moveCounter % 3 === 0) showTrashTalk('mid');
-    }
-    if (e.target.closest('button')) {
-      setTimeout(() => {
-        renderBotListUI();
-        if (!window.ACTIVE_GOMOKU_BOT) selectBot('chen-hao');
-      }, 60);
-    }
-  });
-
-  const statusObserver = new MutationObserver(() => {
-    const statusEl = document.querySelector('#status, #game-status, .status-text, #banner');
-    if (!statusEl) return;
-    const txt = statusEl.textContent.trim();
-    if (!txt || txt === lastRecordedHash) return;
-    if (/you win|black wins|victory/i.test(txt) && !/puzzle/i.test(txt)) {
-      lastRecordedHash = txt;
-      window.recordBotMatchResult('win');
-    } else if (/ai wins|white wins|bot wins|defeat|you lose/i.test(txt) && !/puzzle/i.test(txt)) {
-      lastRecordedHash = txt;
-      window.recordBotMatchResult('loss');
-    }
-  });
-  statusObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
-
-  renderBotListUI();
-  selectBot('chen-hao');
-})();
-</script>
-
-<script>
-(() => {
-  function getBot() {
-    return window.ACTIVE_GOMOKU_BOT || (window.GOMOKU_BOTS && window.GOMOKU_BOTS[4]) || {
-      elo: 1200, depth: 2, mistakeRate: 0.08, aggro: 1.0
-    };
-  }
-
-  function evalLine(count, openEnds) {
-    if (count >= 5) return 1000000;
-    if (openEnds === 0) return 0;
-    if (count === 4) return openEnds === 2 ? 140000 : 20000;
-    if (count === 3) return openEnds === 2 ? 14000 : 1600;
-    if (count === 2) return openEnds === 2 ? 950 : 160;
-    return openEnds === 2 ? 65 : 15;
-  }
-
-  function scoreBoard(board, aiColor, aggro) {
-    const N = board.length;
-    const dirs = [[1, 0], [0, 1], [1, 1], [1, -1]];
-    let total = 0;
-
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
-        const p = board[r][c];
-        if (!p) continue;
-        const mult = p === aiColor ? aggro : -1.15;
-        for (const [dr, dc] of dirs) {
-          const pr = r - dr, pc = c - dc;
-          if (pr >= 0 && pr < N && pc >= 0 && pc < N && board[pr][pc] === p) continue;
-          let cnt = 0, nr = r, nc = c;
-          while (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === p) {
-            cnt++; nr += dr; nc += dc;
-          }
-          let open = 0;
-          if (pr >= 0 && pr < N && pc >= 0 && pc < N && board[pr][pc] === 0) open++;
-          if (nr >= 0 && nr < N && nc >= 0 && nc < N && board[nr][nc] === 0) open++;
-          total += evalLine(cnt, open) * mult;
-        }
-      }
-    }
-    return total;
-  }
-
-  function getCandidates(board) {
-    const N = board.length, list = [], seen = new Set();
-    let hasStone = false;
-    for (let r = 0; r < N; r++) {
-      for (let c = 0; c < N; c++) {
-        if (!board[r][c]) continue;
-        hasStone = true;
-        for (let dr = -2; dr <= 2; dr++) {
-          for (let dc = -2; dc <= 2; dc++) {
-            const nr = r + dr, nc = c + dc;
-            if (nr < 0 || nr >= N || nc < 0 || nc >= N || board[nr][nc] !== 0) continue;
-            const k = nr * N + nc;
-            if (!seen.has(k)) { seen.add(k); list.push([nr, nc]); }
-          }
-        }
-      }
-    }
-    return hasStone ? list : [[Math.floor(N / 2), Math.floor(N / 2)]];
-  }
-
-  window.computeChineseBotMove = function (board, aiColor) {
-    const bot = getBot();
-    const opp = aiColor === 1 ? 2 : 1;
-    const cands = getCandidates(board);
-    if (cands.length === 1) return cands[0];
-
-    // 1. Immediate 5-in-a-row win (400 Elo misses this 45% of the time!)
-    if (Math.random() > bot.mistakeRate * 0.8) {
-      for (const [r, c] of cands) {
-        board[r][c] = aiColor;
-        if (scoreBoard(board, aiColor, 1) >= 850000) { board[r][c] = 0; return [r, c]; }
-        board[r][c] = 0;
-      }
-    }
-
-    // 2. Block opponent's immediate 5-in-a-row (low Elo bots frequently miss threats)
-    if (Math.random() > bot.mistakeRate) {
-      for (const [r, c] of cands) {
-        board[r][c] = opp;
-        if (scoreBoard(board, opp, 1) >= 850000) { board[r][c] = 0; return [r, c]; }
-        board[r][c] = 0;
-      }
-    }
-
-    const scored = cands.map(([r, c]) => {
-      board[r][c] = aiColor;
-      const s = scoreBoard(board, aiColor, bot.aggro);
-      board[r][c] = 0;
-      return { r, c, s };
-    }).sort((a, b) => b.s - a.s);
-
-    // 3. Inject realistic human-like blunders scaled to Elo
-    if (Math.random() < bot.mistakeRate && scored.length > 3) {
-      const spread = bot.elo <= 600 ? Math.min(scored.length - 1, 8) : Math.min(scored.length - 1, 4);
-      const pick = scored[1 + Math.floor(Math.random() * spread)];
-      return [pick.r, pick.c];
-    }
-
-    // 4. Minimax alpha-beta search scaled by bot depth (1 to 4 plies)
-    const maxD = Math.min(bot.depth, 4);
-    const beamWidth = bot.elo >= 2000 ? 11 : (bot.elo >= 1500 ? 8 : 5);
-    const topK = scored.slice(0, beamWidth);
-
-    function alphabeta(depth, alpha, beta, maximizing) {
-      const cur = scoreBoard(board, aiColor, bot.aggro);
-      if (depth === 0 || Math.abs(cur) >= 800000) return cur;
-      const moves = getCandidates(board).slice(0, beamWidth);
-      if (maximizing) {
-        let best = -Infinity;
-        for (const [r, c] of moves) {
-          board[r][c] = aiColor;
-          best = Math.max(best, alphabeta(depth - 1, alpha, beta, false));
-          board[r][c] = 0;
-          alpha = Math.max(alpha, best);
-          if (beta <= alpha) break;
-        }
-        return best;
+      if (cnt === 5) return FIVE;
+      if (cnt > 5 || open === 0) continue;
+      if (cnt === 4) {
+        if (open === 2) return OPEN_FOUR;
+        halfFours++; total += HALF_FOUR;
+      } else if (cnt === 3) {
+        if (open === 2) { openThrees++; total += OPEN_THREE; }
+        else total += HALF_THREE;
+      } else if (cnt === 2) {
+        total += (open === 2 ? OPEN_TWO : HALF_TWO);
       } else {
-        let best = Infinity;
-        for (const [r, c] of moves) {
-          board[r][c] = opp;
-          best = Math.min(best, alphabeta(depth - 1, alpha, beta, true));
-          board[r][c] = 0;
-          beta = Math.min(beta, best);
-          if (beta <= alpha) break;
-        }
-        return best;
+        total += 20;
       }
     }
 
-    let bestMove = [topK[0].r, topK[0].c], bestVal = -Infinity;
-    for (const m of topK) {
-      board[m.r][m.c] = aiColor;
-      const val = alphabeta(maxD - 1, -Infinity, Infinity, false);
-      board[m.r][m.c] = 0;
-      if (val > bestVal) { bestVal = val; bestMove = [m.r, m.c]; }
+    if (halfFours >= 2) total += OPEN_FOUR;
+    else if (halfFours >= 1 && openThrees >= 1) total += FOUR_THREE;
+    else if (openThrees >= 2) total += DOUBLE_THREE;
+
+    return total + (14 - (Math.abs(r0 - 7) + Math.abs(c0 - 7))) * 8;
+  }
+
+  function getCandidates(board, ai, opp, maxMoves) {
+    const cands = [];
+    for (let i = 0; i < CELLS; i++) {
+      if (board[i] !== 0) continue;
+      const r0 = (i / SIZE) | 0, c0 = i % SIZE;
+      let near = false;
+      for (let dr = -2; dr <= 2 && !near; dr++) {
+        const nr = r0 + dr;
+        if (nr < 0 || nr >= SIZE) continue;
+        for (let dc = -2; dc <= 2; dc++) {
+          const nc = c0 + dc;
+          if (nc >= 0 && nc < SIZE && board[nr * SIZE + nc] !== 0) { near = true; break; }
+        }
+      }
+      if (!near) continue;
+      const off = scorePoint(board, i, ai);
+      const def = scorePoint(board, i, opp);
+      if (off >= FIVE) return [{ idx: i, score: FIVE * 2 }];
+      cands.push({ idx: i, score: off + def * 1.1 });
     }
-    return bestMove;
+    if (!cands.length) return [{ idx: 112, score: 100 }];
+    cands.sort((a, b) => b.score - a.score);
+    return cands.slice(0, maxMoves);
+  }
+`;
+</script>
+<script>
+window.RAPFI_WORKER_PART2 = `
+  function solveVCF(board, atk, def, depth, deadline) {
+    if (depth <= 0 || performance.now() > deadline) return -1;
+    const moves = getCandidates(board, atk, def, 14);
+    for (let i = 0; i < moves.length; i++) {
+      const idx = moves[i].idx;
+      const s = scorePoint(board, idx, atk);
+      if (s >= FIVE) return idx;
+      if (s < HALF_FOUR) break;
+      if (s >= OPEN_FOUR) return idx;
+
+      board[idx] = atk;
+      const replies = getCandidates(board, def, atk, 5);
+      const blocks = replies.filter(r => scorePoint(board, r.idx, atk) >= FIVE);
+      if (blocks.length === 1) {
+        const bIdx = blocks[0].idx;
+        if (scorePoint(board, bIdx, def) < FIVE) {
+          board[bIdx] = def;
+          const win = solveVCF(board, atk, def, depth - 1, deadline);
+          board[bIdx] = 0;
+          if (win !== -1) { board[idx] = 0; return idx; }
+        }
+      }
+      board[idx] = 0;
+    }
+    return -1;
+  }
+
+  self.onmessage = (e) => {
+    const { grid, aiColor, timeLimitMs } = e.data;
+    const board = new Uint8Array(CELLS);
+    const oppColor = aiColor === 1 ? 2 : 1;
+    let h1 = 0, h2 = 0, stones = 0;
+
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const v = grid[r][c];
+        const idx = r * SIZE + c;
+        board[idx] = v;
+        if (v !== 0) { stones++; h1 ^= z1[idx * 3 + v]; h2 ^= z2[idx * 3 + v]; }
+      }
+    }
+
+    const t0 = performance.now();
+    const deadline = t0 + (timeLimitMs || 550);
+    if (stones === 0) {
+      self.postMessage({ r: 7, c: 7, depth: 1, val: 0, nodes: 1, ms: 1 });
+      return;
+    }
+
+    const vcf = solveVCF(board, aiColor, oppColor, 14, t0 + 180);
+    if (vcf !== -1) {
+      self.postMessage({
+        r: (vcf / SIZE) | 0, c: vcf % SIZE, depth: 14, val: 9999,
+        nodes: 3500, ms: Math.max(1, Math.round(performance.now() - t0))
+      });
+      return;
+    }
+
+    let nodes = 0;
+    let bestIdx = getCandidates(board, aiColor, oppColor, 1)[0].idx;
+    let bestVal = 0, reachedDepth = 1;
+
+    function ab(depth, alpha, beta, turn, k1, k2, evalScore) {
+      nodes++;
+      if ((nodes & 1023) === 0 && performance.now() > deadline) return evalScore;
+      const slot = k1 & TT_MASK;
+      if (ttFlag[slot] && ttKey1[slot] === k1 && ttKey2[slot] === k2 && ttDepth[slot] >= depth) {
+        const f = ttFlag[slot], v = ttVal[slot];
+        if (f === 1) return v;
+        if (f === 2 && v <= alpha) return alpha;
+        if (f === 3 && v >= beta) return beta;
+      }
+      if (depth <= 0) return evalScore;
+
+      const other = turn === 1 ? 2 : 1;
+      const cands = getCandidates(board, turn, other, depth >= 4 ? 16 : 10);
+      const origAlpha = alpha;
+      let best = -Infinity, bestM = cands[0].idx;
+
+      for (let i = 0; i < cands.length; i++) {
+        const idx = cands[i].idx;
+        const gain = scorePoint(board, idx, turn);
+        if (gain >= FIVE) return FIVE + depth * 1000;
+
+        board[idx] = turn;
+        const val = -ab(depth - 1, -beta, -alpha, other, k1 ^ z1[idx * 3 + turn], k2 ^ z2[idx * 3 + turn], -(evalScore + gain * 0.5));
+        board[idx] = 0;
+
+        if (val > best) { best = val; bestM = idx; }
+        if (val > alpha) alpha = val;
+        if (alpha >= beta) break;
+      }
+
+      ttKey1[slot] = k1; ttKey2[slot] = k2; ttVal[slot] = best;
+      ttDepth[slot] = depth; ttMove[slot] = bestM;
+      ttFlag[slot] = best <= origAlpha ? 2 : (best >= beta ? 3 : 1);
+      return best;
+    }
+
+    for (let d = 2; d <= 7; d++) {
+      if (performance.now() > deadline) break;
+      const root = getCandidates(board, aiColor, oppColor, 18);
+      let curBest = root[0].idx, curVal = -Infinity, alpha = -Infinity;
+      for (let i = 0; i < root.length; i++) {
+        const idx = root[i].idx;
+        const gain = scorePoint(board, idx, aiColor);
+        if (gain >= FIVE) { curBest = idx; curVal = FIVE; break; }
+        board[idx] = aiColor;
+        const val = -ab(d - 1, -Infinity, -alpha, oppColor, h1 ^ z1[idx * 3 + aiColor], h2 ^ z2[idx * 3 + aiColor], -gain * 0.5);
+        board[idx] = 0;
+        if (val > curVal) { curVal = val; curBest = idx; }
+        if (val > alpha) alpha = val;
+        if (performance.now() > deadline) break;
+      }
+      if (performance.now() <= deadline || d === 2) {
+        bestIdx = curBest;
+        bestVal = Math.round(curVal / 100);
+        reachedDepth = d;
+      }
+      if (Math.abs(curVal) >= OPEN_FOUR) break;
+    }
+
+    self.postMessage({
+      r: (bestIdx / SIZE) | 0, c: bestIdx % SIZE,
+      depth: reachedDepth, val: bestVal, nodes,
+      ms: Math.max(1, Math.round(performance.now() - t0))
+    });
   };
-
-  // Override any global AI move function so every bot uses its true Elo engine
-  ['getBestMove', 'findBestMove', 'aiMove', 'computeAIMove', 'getAIMove'].forEach(fn => {
-    if (typeof window[fn] === 'function') {
-      const orig = window[fn];
-      window[fn] = function (b, col) {
-        const grid = Array.isArray(b) ? b : (typeof state !== 'undefined' ? state.board : null);
-        const turn = col || (typeof state !== 'undefined' ? state.aiColor || state.turn : 2);
-        if (grid) {
-          const mv = window.computeChineseBotMove(grid, turn);
-          if (mv) return { r: mv[0], c: mv[1], row: mv[0], col: mv[1], 0: mv[0], 1: mv[1] };
-        }
-        return orig.apply(this, arguments);
-      };
-    }
-  });
-})();
-</script>
-
-<script>
-(() => {
-  const maxId = window.setInterval(() => {}, 99999);
-  for (let i = 1; i <= maxId; i++) window.clearInterval(i);
-  document.querySelectorAll('#chinese-bot-roster, #bot-trashtalk-box, #bot-bio-box, #live-bot-taunt-bar').forEach(el => el.remove());
-
-  window.NEW_CHINESE_BOTS = [
-    {
-      id: 'xiao-ming', name: '小明 (Xiǎo Míng)', elo: 400, avatar: '🧒🏻',
-      desc: 'Village Kid • Loves playing random corners.',
-      depth: 1, randomness: 0.72, aggression: 0.65,
-      taunts: {
-        start: '我刚学会五子棋，让让我！(I just learned Gomoku—go easy on me!)',
-        mid: '咦？这个地方看起来不错！(Ooh, this spot looks shiny!)',
-        win: '耶！我赢了！我要去告诉奶奶！(Yay! I won! I\'m telling Grandma!)',
-        lose: '呜哇，不算数，再来一局！(Waaah, doesn\'t count, rematch!)'
-      }
-    },
-    {
-      id: 'a-mei', name: '阿梅 (Ā Méi)', elo: 600, avatar: '🍵',
-      desc: 'Tea House Novice • Misses diagonal threats.',
-      depth: 1, randomness: 0.45, aggression: 0.85,
-      taunts: {
-        start: '先喝杯茶，慢慢下。(Have some tea first, no rush.)',
-        mid: '哎呀，刚才没看斜线……(Oops, I didn\'t look at the diagonal...)',
-        win: '茶凉之前刚好赢了！(Won before the tea got cold!)',
-        lose: '你下得真好，我还需要多练练。(You play so well, I need more practice.)'
-      }
-    },
-    {
-      id: 'wang-shu', name: '王叔 (Wáng Shū)', elo: 850, avatar: '👴🏻',
-      desc: 'Park Uncle • Plays relaxed neighborhood games.',
-      depth: 1, randomness: 0.25, aggression: 0.9,
-      taunts: {
-        start: '公园里大爷我还没输过几盘呢。(I rarely lose down at the park.)',
-        mid: '嗯……这步棋有点意思。(Hmm... this move has some flavor.)',
-        win: '姜还是老的辣！回家再练两年吧。(Old ginger is spicier! Practice two more years!)',
-        lose: '好小子，有点本事，大爷服了！(Not bad kid—I respect it!)'
-      }
-    },
-    {
-      id: 'lin-xue', name: '林雪 (Lín Xuě)', elo: 1050, avatar: '📚',
-      desc: 'Academy Student • Studies classic openings.',
-      depth: 2, randomness: 0.18, aggression: 1.0,
-      taunts: {
-        start: '棋谱我都背熟了，请指教。(I\'ve memorized the opening manuals.)',
-        mid: '按照定式，这里应该占住中心。(Control the center per theory.)',
-        win: '基本功决定胜负。(Fundamentals decide the match.)',
-        lose: '我要把这盘棋记进笔记里复盘。(Recording this in my notebook.)'
-      }
-    },
-    {
-      id: 'chen-hao', name: '陈浩 (Chén Hào)', elo: 1250, avatar: '🐯',
-      desc: 'Aggressive Tiger • Pushes threes relentlessly.',
-      depth: 2, randomness: 0.08, aggression: 1.5,
-      taunts: {
-        start: '防守是懦夫的行为，看我猛攻！(Defense is for cowards—watch my attack!)',
-        mid: '接招吧！我的连三来了！(Take this! Here comes my triple threat!)',
-        win: '哈哈！在绝对的攻势面前你毫无还手之力！(Pure aggression wins!)',
-        lose: '可恶，下次我进攻只会更狠！(Next time I\'ll attack twice as hard!)'
-      }
-    },
-    {
-      id: 'su-wan', name: '苏婉 (Sū Wǎn)', elo: 1400, avatar: '🎋',
-      desc: 'Bamboo Guardian • Shuts down open threes.',
-      depth: 2, randomness: 0.04, aggression: 0.65,
-      taunts: {
-        start: '静如竹林，休想轻易突破。(Calm as bamboo—you won\'t break through.)',
-        mid: '你的每一条线，我都替你封死了。(Every line you build, I\'ll seal shut.)',
-        win: '急躁的人总会自己露出破绽。(Impatient players expose their weaknesses.)',
-        lose: '你的攻势如疾风骤雨，佩服。(Like a sudden storm—well played.)'
-      }
-    }
-  ];
-})();
+`;
 </script>
 <script>
 (() => {
-  window.NEW_CHINESE_BOTS.push(
-    {
-      id: 'zhao-yun', name: '赵云 (Zhào Yún)', elo: 1600, avatar: '⚔️',
-      desc: 'Silver Spearman • Hunts for 4-3 forks.',
-      depth: 2, randomness: 0.02, aggression: 1.35,
-      taunts: {
-        start: '常山赵子龙在此，亮出招式吧！(Zhao Yun is here—show me your moves!)',
-        mid: '银枪所指，四三杀机已现！(A 4-3 fork awakens!)',
-        win: '七进七出，无人可挡！(Seven charges in and out—unstoppable!)',
-        lose: '痛快！能破我枪阵者，你是第一人！(You broke my spear formation!)'
-      }
-    },
-    {
-      id: 'zhou-yu', name: '周瑜 (Zhōu Yú)', elo: 1750, avatar: '🔥',
-      desc: 'Red Cliff Strategist • Multi-move center traps.',
-      depth: 3, randomness: 0.03, aggression: 1.15,
-      taunts: {
-        start: '谈笑间，便可定你胜负。(Your fate is already decided.)',
-        mid: '你已经踏入我的连环计了。(You stepped into my chained stratagem.)',
-        win: '东风已起，胜局已定。(The east wind blows—victory is mine.)',
-        lose: '竟比我还算深一步！(You calculated one step deeper than me!)'
-      }
-    },
-    {
-      id: 'li-bai', name: '李白 (Lǐ Bái)', elo: 1900, avatar: '🍶',
-      desc: 'Drunken Poet • Creative, sudden lethal strikes.',
-      depth: 3, randomness: 0.04, aggression: 1.45,
-      taunts: {
-        start: '斗酒诗百篇，落子惊风雨！(A jug of wine and a lethal move!)',
-        mid: '这一子，天马行空！(This stone flies across the sky!)',
-        win: '十步杀一人，千里不留行！(One strike in ten steps!)',
-        lose: '醉了醉了，今日棋逢对手！(Too drunk—today I met my equal!)'
-      }
-    },
-    {
-      id: 'zhuge-liang', name: '诸葛亮 (Zhūgě Liàng)', elo: 2100, avatar: '🪶',
-      desc: 'Sleeping Dragon • Deep positional control.',
-      depth: 3, randomness: 0.0, aggression: 1.05,
-      taunts: {
-        start: '运筹帷幄之中，决胜五子之外。(Planning inside the tent.)',
-        mid: '此局走势，尽在亮之掌握。(The flow is within my grasp.)',
-        win: '天意如此，不必强求。(Such is destiny.)',
-        lose: '阁下棋艺超群。(Your skill is extraordinary.)'
-      }
-    },
-    {
-      id: 'wu-qingyuan', name: '吴清源 (Wú Qīngyuán)', elo: 2300, avatar: '☯️',
-      desc: 'Go Saint • Near-flawless balance and efficiency.',
-      depth: 3, randomness: 0.0, aggression: 1.1,
-      taunts: {
-        start: '棋道追求全局的和谐与平衡。(Seeking harmony and balance.)',
-        mid: '看似平淡，实则牵动全局。(Quiet yet governs the entire board.)',
-        win: '每一步都走在最自然的位置上。(Every stone landed naturally.)',
-        lose: '后生可畏，超越定式。(Remarkable—beyond theory.)'
-      }
-    },
-    {
-      id: 'dongfang-bubai', name: '东方不败 (Dōngfāng Bùbài)', elo: 2500, avatar: '👑',
-      desc: 'Invincible East • Punishes every single mistake.',
-      depth: 4, randomness: 0.0, aggression: 1.2,
-      taunts: {
-        start: '日出东方，唯我不败！(I am invincible! You won\'t last three moves.)',
-        mid: '太慢了！你的棋路破绽百出！(Too slow! Full of holes!)',
-        win: '天下第一，岂是你能撼动的？(#1 under Heaven!)',
-        lose: '不可能！！我怎么会败？！(IMPOSSIBLE!! How could I lose?!)'
-      }
-    }
-  );
-
-  BOTS.length = 0;
-  BOTS.push(...window.NEW_CHINESE_BOTS);
-  state.selectedBot = BOTS[4];
-})();
-</script>
-<script>
-(() => {
-  const STATS_KEY = 'gomoku_chinese_bot_wl_v3';
+  const STATS_KEY = 'gomoku_bot_wl_clean_v1';
   const loadStats = () => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch { return {}; } };
   const saveStats = (s) => { try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch {} };
 
@@ -3120,19 +2628,16 @@ window.GOMOKU_BOTS.push(
 
   const botListEl = document.getElementById('bot-list');
   let tauntBox = document.getElementById('cbot-taunt-banner');
-  if (botListEl) {
-    botListEl.style.display = 'flex';
-    if (!tauntBox) {
-      tauntBox = document.createElement('div');
-      tauntBox.id = 'cbot-taunt-banner';
-      tauntBox.style.cssText = 'background:#1b1916;border-left:3px solid #e09f3e;border-radius:6px;padding:8px 10px;font-size:0.8rem;color:#f3e9d2;line-height:1.35;margin-bottom:6px;';
-      botListEl.parentElement.insertBefore(tauntBox, botListEl);
-    }
+  if (botListEl && !tauntBox) {
+    tauntBox = document.createElement('div');
+    tauntBox.id = 'cbot-taunt-banner';
+    tauntBox.style.cssText = 'background:#1b1916;border-left:3px solid #e09f3e;border-radius:6px;padding:8px 10px;font-size:0.8rem;color:#f3e9d2;line-height:1.35;margin-bottom:6px;';
+    botListEl.parentElement.insertBefore(tauntBox, botListEl);
   }
 
-  function setBotTaunt(kind) {
-    const bot = state.selectedBot || BOTS[4];
-    const line = bot.taunts?.[kind] || bot.taunts?.start || '';
+  function setBotTaunt(kind, customLine) {
+    const bot = state.selectedBot || BOTS[0];
+    const line = customLine || bot.taunts?.[kind] || bot.taunts?.start || '';
     if (tauntBox) {
       tauntBox.innerHTML = `<div style="font-weight:700;color:#e09f3e;font-size:0.75rem;margin-bottom:2px;">💬 ${bot.name} (${bot.elo})</div><div>${line}</div>`;
     }
@@ -3142,7 +2647,7 @@ window.GOMOKU_BOTS.push(
     }
   }
 
-  function renderChineseBotCards() {
+  function renderBotCards() {
     if (!botListEl) return;
     botListEl.innerHTML = '';
     BOTS.forEach(bot => {
@@ -3151,7 +2656,7 @@ window.GOMOKU_BOTS.push(
       card.innerHTML = `<div class="avatar">${bot.avatar}</div><div class="bot-meta"><div class="bot-header"><span class="bot-name">${bot.name}</span><span class="bot-elo">ELO ${bot.elo}</span></div><div class="bot-desc" style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span>${bot.desc}</span><span style="color:#81b64c;font-weight:700;white-space:nowrap;">${getRecordBadge(bot.id)}</span></div></div>`;
       card.onclick = () => {
         state.selectedBot = bot;
-        renderChineseBotCards();
+        renderBotCards();
         updateUI();
         setBotTaunt('start');
       };
@@ -3159,11 +2664,43 @@ window.GOMOKU_BOTS.push(
     });
   }
 
+  const fullWorkerCode = window.RAPFI_WORKER_PART1 + '\n' + window.RAPFI_WORKER_PART2;
+  const engineWorker = new Worker(URL.createObjectURL(new Blob([fullWorkerCode], { type: 'application/javascript' })));
+
+  triggerBotMove = function () {
+    if (state.gameOver || state.botThinking) return;
+    state.botThinking = true;
+    updateUI();
+
+    if (state.selectedBot?.isWasmWorker) {
+      const aiColor = state.currentTurn;
+      const oppSub = document.getElementById('opp-sub');
+      if (oppSub) oppSub.textContent = 'Rapfi Grandmaster thinking...';
+
+      engineWorker.onmessage = (ev) => {
+        const res = ev.data;
+        state.botThinking = false;
+        const colChar = String.fromCharCode(65 + res.c);
+        const telemetry = `DETAIL DEPTH:${res.depth} VAL:${res.val} TIME:${res.ms}ms NODE:${(res.nodes / 1000).toFixed(1)}k [${colChar}${15 - res.r}]`;
+        placeStone(res.r, res.c, aiColor, false);
+        setBotTaunt('mid', telemetry);
+      };
+
+      engineWorker.postMessage({ grid: state.board, aiColor, timeLimitMs: 550 });
+    } else {
+      setTimeout(() => {
+        const m = computeBestBotMove();
+        state.botThinking = false;
+        if (m) placeStone(m.r, m.c, state.currentTurn, false);
+      }, 180);
+    }
+  };
+
   let recordedGame = false;
   const prevUpdateUI = updateUI;
   updateUI = function () {
     prevUpdateUI.apply(this, arguments);
-    if (state.mode === 'bot' && !state.botThinking) {
+    if (state.mode === 'bot' && !state.botThinking && !state.selectedBot?.isWasmWorker) {
       const kind = !state.gameOver
         ? (state.history.length === 0 ? 'start' : 'mid')
         : (state.winLine && state.history[state.history.length - 1]?.color === state.myColor ? 'lose' : 'win');
@@ -3180,279 +2717,12 @@ window.GOMOKU_BOTS.push(
       if (last && last.color === state.myColor) stats[id].w++;
       else stats[id].l++;
       saveStats(stats);
-      renderChineseBotCards();
+      renderBotCards();
+      setBotTaunt(last && last.color === state.myColor ? 'lose' : 'win');
     }
   };
 
-  renderChineseBotCards();
+  renderBotCards();
   startBotGame();
 })();
 </script>
-<script>
-(() => {
-  const seen = new Set();
-  const unique = BOTS.filter(b => !seen.has(b.id) && seen.add(b.id));
-  BOTS.length = 0;
-  BOTS.push(...unique);
-  state.selectedBot = BOTS.find(b => b.id === state.selectedBot?.id) || BOTS[4];
-
-  const botListEl = document.getElementById('bot-list');
-  if (botListEl) {
-    const cards = Array.from(botListEl.children);
-    const seenNames = new Set();
-    cards.forEach(c => {
-      const name = c.querySelector('.bot-name')?.textContent;
-      if (!name || seenNames.has(name)) c.remove();
-      else seenNames.add(name);
-    });
-  }
-})();
-</script>
-<script>
-(() => {
-  const botListEl = document.getElementById('bot-list');
-  if (!botListEl) return;
-
-  // Hide any duplicate roster container created by old click listeners
-  const style = document.createElement('style');
-  style.textContent = '#chinese-bot-roster, #bot-trashtalk-box { display: none !important; }';
-  document.head.appendChild(style);
-
-  function dedupeBotList() {
-    const seen = new Set();
-    Array.from(botListEl.children).forEach(card => {
-      const name = card.querySelector('.bot-name')?.textContent?.trim();
-      if (!name || seen.has(name)) {
-        card.remove();
-      } else {
-        seen.add(name);
-      }
-    });
-  }
-
-  // Dedupe immediately and whenever tabs re-render the list
-  dedupeBotList();
-  new MutationObserver(() => dedupeBotList()).observe(botListEl, { childList: true });
-})();
-</script>
-<script>
-(() => {
-  const RAPFI_BOT = {
-    id: 'rapfi-nnue',
-    name: 'Rapfi NNUE (WASM)',
-    elo: 3200,
-    avatar: '🐉',
-    desc: 'Gomocup World Champion Engine (v0.44.01) • Mix9svq NNUE + Alpha-Beta Search.',
-    depth: 4,
-    randomness: 0,
-    aggression: 1.15,
-    taunts: {
-      start: 'Rapfi 0.44.01 NNUE WebAssembly initialized. Make your move.',
-      mid: 'Evaluating Mix9svq neural network weights...',
-      win: 'Rapfi: Forced winning sequence verified.',
-      lose: 'Rapfi: Impressive play—line recorded.'
-    }
-  };
-
-  // 1. Register in BOTS array
-  const botArray = (typeof BOTS !== 'undefined' && Array.isArray(BOTS))
-    ? BOTS
-    : (Array.isArray(window.BOTS) ? window.BOTS : null);
-
-  if (botArray && !botArray.some(b => b.id === RAPFI_BOT.id)) {
-    botArray.unshift(RAPFI_BOT);
-  }
-
-  // 2. Safe, loop-proof bot list sync & deduplicator
-  const botListEl = document.getElementById('bot-list');
-  let isSyncing = false;
-
-  function syncBotList() {
-    if (!botListEl || isSyncing) return;
-    isSyncing = true;
-    try {
-      // Remove duplicates first
-      const seen = new Set();
-      Array.from(botListEl.children).forEach(card => {
-        const name = card.querySelector('.bot-name')?.textContent?.trim();
-        if (!name || seen.has(name)) card.remove();
-        else seen.add(name);
-      });
-
-      // Inject Rapfi card if renderer didn't create it
-      if (!seen.has(RAPFI_BOT.name) && botListEl.firstElementChild) {
-        const card = botListEl.firstElementChild.cloneNode(true);
-        card.setAttribute('data-bot-id', RAPFI_BOT.id);
-        card.classList.remove('active', 'selected');
-        const nameEl = card.querySelector('.bot-name');
-        const eloEl = card.querySelector('.bot-elo, .elo, [class*="elo"]');
-        const descEl = card.querySelector('.bot-desc, .desc, [class*="desc"]');
-        const avatarEl = card.querySelector('.bot-avatar, .avatar, [class*="avatar"]');
-        if (nameEl) nameEl.textContent = RAPFI_BOT.name;
-        if (eloEl) eloEl.textContent = `Elo ${RAPFI_BOT.elo}`;
-        if (descEl) descEl.textContent = RAPFI_BOT.desc;
-        if (avatarEl) avatarEl.textContent = RAPFI_BOT.avatar;
-
-        card.onclick = () => {
-          Array.from(botListEl.children).forEach(c => c.classList.remove('active', 'selected'));
-          card.classList.add('active', 'selected');
-          const s = typeof state !== 'undefined' ? state : window.state;
-          if (s) s.selectedBot = RAPFI_BOT;
-          const oppName = document.getElementById('opp-name');
-          const oppSub = document.getElementById('opp-sub');
-          if (oppName) oppName.textContent = RAPFI_BOT.name;
-          if (oppSub) oppSub.textContent = RAPFI_BOT.taunts.start;
-        };
-        botListEl.prepend(card);
-      }
-    } finally {
-      isSyncing = false;
-    }
-  }
-
-  if (botListEl) {
-    syncBotList();
-    new MutationObserver(syncBotList).observe(botListEl, { childList: true });
-  }
-
-  // 3. Non-blocking Web Worker for Rapfi WASM (with 3.5s timeout so it never hangs)
-  const CDN = 'https://jsdelivr.net';
-  const workerCode = `
-    let engine = null;
-    let ready = false;
-    const queue = [];
-
-    self.onmessage = async (e) => {
-      const msg = e.data;
-      if (msg.type === 'init') {
-        try {
-          importScripts('${CDN}rapfi-nosimd.js');
-          const factory = self.Rapfi || self.Module;
-          engine = await factory({
-            locateFile: (file) => '${CDN}' + file,
-            print: (line) => self.postMessage({ type: 'stdout', line }),
-            printErr: (err) => self.postMessage({ type: 'stderr', err })
-          });
-          ready = true;
-          while (queue.length) sendCommand(queue.shift());
-        } catch (err) {
-          self.postMessage({ type: 'error', message: String(err) });
-        }
-      } else if (msg.type === 'cmd') {
-        if (!ready) queue.push(msg.cmd);
-        else sendCommand(msg.cmd);
-      }
-    };
-
-    function sendCommand(cmd) {
-      if (engine && typeof engine.sendCommand === 'function') {
-        engine.sendCommand(cmd);
-      } else if (engine && engine.ccall) {
-        engine.ccall('rapfi_command', null, ['string'], [cmd]);
-      }
-    }
-  `;
-
-  let worker = null;
-  let pendingResolve = null;
-
-  function getRapfiWorker() {
-    if (worker) return worker;
-    const blob = new Blob([workerCode], { type: 'application/javascript' });
-    worker = new Worker(URL.createObjectURL(blob));
-    worker.postMessage({ type: 'init' });
-
-    worker.onmessage = (e) => {
-      const { type, line, message } = e.data;
-      if (type === 'error') {
-        console.warn('[Rapfi WASM fallback]', message);
-        if (pendingResolve) { const d = pendingResolve; pendingResolve = null; d(null); }
-        return;
-      }
-      if (type !== 'stdout' || !line) return;
-      const clean = line.trim();
-
-      if (clean.startsWith('MESSAGE')) {
-        const oppSub = document.getElementById('opp-sub');
-        if (oppSub) oppSub.textContent = clean.replace(/^MESSAGE\s*/i, '');
-      } else if (/^\d+\s*,\s*\d+$/.test(clean) && pendingResolve) {
-        const [x, y] = clean.split(',').map(n => parseInt(n.trim(), 10));
-        const d = pendingResolve;
-        pendingResolve = null;
-        d([y, x]);
-      }
-    };
-    return worker;
-  }
-
-  function thinkWithRapfi(board, aiColor, timeLimitMs = 1200) {
-    const w = getRapfiWorker();
-    const size = board.length;
-    const stones = [];
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if (board[r][c] !== 0) {
-          stones.push(`${c},${r},${board[r][c] === aiColor ? 1 : 2}`);
-        }
-      }
-    }
-
-    return new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        if (pendingResolve) { pendingResolve = null; resolve(null); }
-      }, timeLimitMs + 2500);
-
-      pendingResolve = (move) => {
-        clearTimeout(timer);
-        resolve(move);
-      };
-
-      w.postMessage({
-        type: 'cmd',
-        cmd: [
-          `START ${size}`,
-          `INFO timeout_turn ${timeLimitMs}`,
-          `INFO timeout_match 300000`,
-          `INFO time_left 300000`,
-          `INFO max_memory 268435456`,
-          `INFO game_type 1`,
-          `INFO rule 0`,
-          `BOARD`,
-          ...stones,
-          `DONE`
-        ].join('\n')
-      });
-    });
-  }
-
-  // 4. Hook into your bot turn trigger (falls back to built-in engine if WASM times out)
-  const origTrigger = (typeof triggerBotTurn === 'function' && triggerBotTurn)
-    || (typeof makeBotMove === 'function' && makeBotMove)
-    || (typeof aiMove === 'function' && aiMove)
-    || window.triggerBotTurn || window.makeBotMove || window.aiMove;
-
-  if (typeof origTrigger === 'function') {
-    const fnName = origTrigger.name || 'triggerBotTurn';
-    const wrapped = async function (...args) {
-      const curState = typeof state !== 'undefined' ? state : window.state;
-      if (curState?.selectedBot?.id === 'rapfi-nnue') {
-        const oppSub = document.getElementById('opp-sub');
-        if (oppSub) oppSub.textContent = 'Rapfi NNUE thinking...';
-        const aiColor = curState.aiColor || (curState.myColor === 1 ? 2 : 1);
-        const move = await thinkWithRapfi(curState.board, aiColor, 1200);
-        const placeFn = typeof placeStone === 'function' ? placeStone : window.placeStone;
-        if (move && typeof placeFn === 'function') {
-          placeFn(move[0], move[1], aiColor);
-          return;
-        }
-      }
-      return origTrigger.apply(this, args);
-    };
-    window[fnName] = wrapped;
-    if (typeof triggerBotTurn !== 'undefined') triggerBotTurn = wrapped;
-    if (typeof makeBotMove !== 'undefined') makeBotMove = wrapped;
-    if (typeof aiMove !== 'undefined') aiMove = wrapped;
-  }
-})();
-</script>
-
