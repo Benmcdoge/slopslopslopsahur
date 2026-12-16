@@ -3237,22 +3237,6 @@ window.GOMOKU_BOTS.push(
 </script>
 <script>
 (() => {
-  // 1. Prevent duplicate bot cards when switching tabs (Play Bots / Multiplayer / Puzzles)
-  const botListEl = document.getElementById('bot-list');
-  if (botListEl) {
-    const dedupe = () => {
-      const seen = new Set();
-      Array.from(botListEl.children).forEach(card => {
-        const name = card.querySelector('.bot-name')?.textContent?.trim();
-        if (!name || seen.has(name)) card.remove();
-        else seen.add(name);
-      });
-    };
-    dedupe();
-    new MutationObserver(dedupe).observe(botListEl, { childList: true });
-  }
-
-  // 2. Register Rapfi NNUE (WebAssembly) in your bot list
   const RAPFI_BOT = {
     id: 'rapfi-nnue',
     name: 'Rapfi NNUE (WASM)',
@@ -3263,19 +3247,76 @@ window.GOMOKU_BOTS.push(
     randomness: 0,
     aggression: 1.0,
     taunts: {
-      start: 'Rapfi 0.44.01 NNUE WebAssembly initialized. Make your move.',
+      start: 'Rapfi 0.44.01 NNUE WebAssembly loaded. Make your move.',
       mid: 'Evaluating Mix9svq neural network weights...',
       win: 'Rapfi: Forced winning sequence verified.',
       lose: 'Rapfi: Impressive play—line recorded.'
     }
   };
 
-  if (Array.isArray(window.BOTS) && !window.BOTS.some(b => b.id === RAPFI_BOT.id)) {
-    window.BOTS.unshift(RAPFI_BOT);
-    if (typeof window.renderChineseBotCards === 'function') window.renderChineseBotCards();
+  // 1. Add to lexical `BOTS` or `window.BOTS`
+  const botArray = (typeof BOTS !== 'undefined' && Array.isArray(BOTS))
+    ? BOTS
+    : (Array.isArray(window.BOTS) ? window.BOTS : null);
+
+  if (botArray && !botArray.some(b => b.id === RAPFI_BOT.id)) {
+    botArray.unshift(RAPFI_BOT);
   }
 
-  // 3. Inline Web Worker loading pre-built Rapfi WASM + NNUE weights from jsDelivr CDN
+  // Re-render if your renderer exists
+  if (typeof renderChineseBotCards === 'function') renderChineseBotCards();
+  else if (typeof window.renderChineseBotCards === 'function') window.renderChineseBotCards();
+  else if (typeof renderBots === 'function') renderBots();
+
+  // 2. Fallback: directly inject & dedupe inside #bot-list if the renderer didn't pick it up
+  const botListEl = document.getElementById('bot-list');
+  function syncBotList() {
+    if (!botListEl) return;
+
+    if (!botListEl.querySelector('[data-bot-id="rapfi-nnue"]')) {
+      const template = botListEl.firstElementChild;
+      if (template) {
+        const card = template.cloneNode(true);
+        card.setAttribute('data-bot-id', RAPFI_BOT.id);
+        card.classList.remove('active', 'selected');
+        const nameEl = card.querySelector('.bot-name');
+        const eloEl = card.querySelector('.bot-elo, .elo, [class*="elo"]');
+        const descEl = card.querySelector('.bot-desc, .desc, [class*="desc"]');
+        const avatarEl = card.querySelector('.bot-avatar, .avatar, [class*="avatar"]');
+        if (nameEl) nameEl.textContent = RAPFI_BOT.name;
+        if (eloEl) eloEl.textContent = `Elo ${RAPFI_BOT.elo}`;
+        if (descEl) descEl.textContent = RAPFI_BOT.desc;
+        if (avatarEl) avatarEl.textContent = RAPFI_BOT.avatar;
+
+        card.onclick = () => {
+          Array.from(botListEl.children).forEach(c => c.classList.remove('active', 'selected'));
+          card.classList.add('active', 'selected');
+          if (typeof state !== 'undefined') state.selectedBot = RAPFI_BOT;
+          if (window.state) window.state.selectedBot = RAPFI_BOT;
+          const oppName = document.getElementById('opp-name');
+          const oppSub = document.getElementById('opp-sub');
+          if (oppName) oppName.textContent = RAPFI_BOT.name;
+          if (oppSub) oppSub.textContent = RAPFI_BOT.taunts.start;
+        };
+        botListEl.prepend(card);
+      }
+    }
+
+    // Remove any duplicate bot cards on tab switches
+    const seen = new Set();
+    Array.from(botListEl.children).forEach(card => {
+      const name = card.querySelector('.bot-name')?.textContent?.trim();
+      if (!name || seen.has(name)) card.remove();
+      else seen.add(name);
+    });
+  }
+
+  if (botListEl) {
+    syncBotList();
+    new MutationObserver(syncBotList).observe(botListEl, { childList: true });
+  }
+
+  // 3. Inline Web Worker loading pre-built Rapfi WASM + NNUE weights from jsDelivr
   const CDN = 'https://jsdelivr.net';
   const workerCode = `
     let engine = null;
@@ -3341,7 +3382,7 @@ window.GOMOKU_BOTS.push(
         const [x, y] = clean.split(',').map(n => parseInt(n.trim(), 10));
         const done = pendingMoveResolve;
         pendingMoveResolve = null;
-        done([y, x]); // Convert Gomocup (col, row) -> [row, col]
+        done([y, x]);
       }
     };
 
@@ -3381,23 +3422,35 @@ window.GOMOKU_BOTS.push(
     });
   }
 
-  // 4. Intercept bot turn trigger
-  const origTrigger = window.triggerBotTurn || window.makeBotMove || window.aiMove;
+  // 4. Intercept bot turn trigger (supports both lexical and window functions)
+  const activeState = typeof state !== 'undefined' ? state : window.state;
+  const origTrigger = (typeof triggerBotTurn === 'function' && triggerBotTurn)
+    || (typeof makeBotMove === 'function' && makeBotMove)
+    || (typeof aiMove === 'function' && aiMove)
+    || window.triggerBotTurn || window.makeBotMove || window.aiMove;
+
   if (typeof origTrigger === 'function') {
     const fnName = origTrigger.name || 'triggerBotTurn';
-    window[fnName] = async function (...args) {
-      if (window.state?.selectedBot?.id === 'rapfi-nnue') {
+    const wrapped = async function (...args) {
+      const curState = typeof state !== 'undefined' ? state : window.state;
+      if (curState?.selectedBot?.id === 'rapfi-nnue') {
         const oppSub = document.getElementById('opp-sub');
         if (oppSub) oppSub.textContent = 'Rapfi NNUE thinking...';
-        const aiColor = state.aiColor || (state.myColor === 1 ? 2 : 1);
-        const move = await thinkWithRapfi(state.board, aiColor, 1500);
-        if (move && typeof window.placeStone === 'function') {
-          window.placeStone(move[0], move[1], aiColor);
-          return;
+        const aiColor = curState.aiColor || (curState.myColor === 1 ? 2 : 1);
+        const move = await thinkWithRapfi(curState.board, aiColor, 1500);
+        const placeFn = typeof placeStone === 'function' ? placeStone : window.placeStone;
+        if (move && typeof placeFn === 'function') {
+          placeFn(move[0], move[1], aiColor);
         }
+        return;
       }
       return origTrigger.apply(this, args);
     };
+    window[fnName] = wrapped;
+    if (typeof triggerBotTurn !== 'undefined') triggerBotTurn = wrapped;
+    if (typeof makeBotMove !== 'undefined') makeBotMove = wrapped;
+    if (typeof aiMove !== 'undefined') aiMove = wrapped;
   }
 })();
 </script>
+
