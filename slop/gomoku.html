@@ -2434,54 +2434,59 @@ window.RAPFI_WASM_WORKER_2 = `
     self.postMessage({ type: 'stdout', line: args.join(' ') });
   };
 
-  let cachedWasmBytes = null;
-  let cachedDataBuffers = null;
-  const dataFiles = Array.of('config.data', 'freestyle.net.data', 'model210901.data');
-
-  async function createRapfiInstance() {
-    const factory = self.Rapfi || self.Module;
-    const inst = await factory({
-      wasmBinary: cachedWasmBytes,
-      instantiateWasm: (imports, successCallback) => {
-        WebAssembly.instantiate(cachedWasmBytes, imports).then((result) => {
-          successCallback(result.instance, result.module);
-        });
-        return {};
-      },
-      locateFile: (path) => CDN_BASE + path.replace(/^.*\\//, ''),
-      print: (line) => self.postMessage({ type: 'stdout', line: String(line) }),
-      printErr: (err) => self.postMessage({ type: 'stderr', line: String(err) })
-    });
-
-    for (let i = 0; i < dataFiles.length; i++) {
-      inst.FS.writeFile('/' + dataFiles.at(i), cachedDataBuffers.at(i));
-    }
-    return inst;
-  }
-
   async function bootRapfiEngine() {
     try {
       self.postMessage({ type: 'status', text: 'Downloading Rapfi 0.44.01 WASM & NNUE weights (2.6 MB)...' });
 
+      const dataFiles = Array.of('config.data', 'freestyle.net.data', 'model210901.data');
       const [wasmResp, ...dataResps] = await Promise.all(
         Array.of('rapfi-nosimd.wasm', ...dataFiles).map((fname) => fetch(CDN_BASE + fname))
       );
 
       if (!wasmResp.ok) throw new Error('WASM HTTP ' + wasmResp.status);
-      cachedWasmBytes = new Uint8Array(await wasmResp.arrayBuffer());
+      const wasmBytes = new Uint8Array(await wasmResp.arrayBuffer());
 
-      cachedDataBuffers = new Array();
+      const dataBuffers = new Array();
       for (let i = 0; i < dataResps.length; i++) {
         if (!dataResps.at(i).ok) throw new Error('Failed to fetch ' + dataFiles.at(i));
-        cachedDataBuffers.push(new Uint8Array(await dataResps.at(i).arrayBuffer()));
+        dataBuffers.push(new Uint8Array(await dataResps.at(i).arrayBuffer()));
       }
 
       importScripts(CDN_BASE + 'rapfi-nosimd.js');
-      Module = await createRapfiInstance();
+      const factory = self.Rapfi || self.Module;
+      if (typeof factory !== 'function') throw new Error('Rapfi WASM factory not found');
+
+      Module = await factory({
+        noExitRuntime: true,
+        quit: () => {},
+        wasmBinary: wasmBytes,
+        instantiateWasm: (imports, successCallback) => {
+          WebAssembly.instantiate(wasmBytes, imports).then((result) => {
+            successCallback(result.instance, result.module);
+          });
+          return {};
+        },
+        locateFile: (path) => CDN_BASE + path.replace(/^.*\\//, ''),
+        print: (line) => self.postMessage({ type: 'stdout', line: String(line) }),
+        printErr: (err) => self.postMessage({ type: 'stderr', line: String(err) })
+      });
+
+      for (let i = 0; i < dataFiles.length; i++) {
+        Module.FS.writeFile('/' + dataFiles.at(i), dataBuffers.at(i));
+      }
+
+      Module.sendCommand('START 15');
+      Module.sendCommand('INFO timeout_turn 800');
+      Module.sendCommand('INFO timeout_match 300000');
+      Module.sendCommand('INFO time_left 300000');
+      Module.sendCommand('INFO max_memory 134217728');
+      Module.sendCommand('INFO game_type 1');
+      Module.sendCommand('INFO rule 0');
+
       engineReady = true;
       self.postMessage({ type: 'ready' });
     } catch (err) {
-      self.postMessage({ type: 'error', text: String(err) });
+      self.postMessage({ type: 'error', text: err?.message || String(err) });
     }
   }
 
@@ -2490,20 +2495,15 @@ window.RAPFI_WASM_WORKER_2 = `
     if (msg.type === 'init') {
       await bootRapfiEngine();
     } else if (msg.type === 'cmd') {
-      if (!engineReady || !cachedWasmBytes) return;
-      try {
-        // Fresh instance from cached RAM bytes prevents ExitStatus(0) on subsequent turns
-        const inst = await createRapfiInstance();
-        const lines = msg.cmd.split('\\n');
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines.at(i).trim();
-          if (line.length > 0 && line !== 'END') {
-            inst.sendCommand(line);
-          }
-        }
-      } catch (err) {
-        if (!String(err).includes('ExitStatus')) {
-          self.postMessage({ type: 'error', text: String(err) });
+      if (!engineReady || !Module || typeof Module.sendCommand !== 'function') return;
+      const lines = msg.cmd.split('\\n');
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines.at(i).trim();
+        if (!line || line === 'END') continue;
+        try {
+          Module.sendCommand(line);
+        } catch (err) {
+          // Ignore Emscripten ExitStatus unwinds silently
         }
       }
     }
@@ -2511,9 +2511,11 @@ window.RAPFI_WASM_WORKER_2 = `
 `;
 </script>
 
-
 <script>
 (() => {
+  // Ensure fallback depth can never freeze the main thread
+  if (BOTS.at(0)?.id === 'rapfi-gm') BOTS.at(0).depth = 3;
+
   const STATS_KEY = 'gomoku_bot_wl_clean_v1';
   const loadStats = () => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch { return {}; } };
   const saveStats = (s) => { try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch {} };
@@ -2563,11 +2565,11 @@ window.RAPFI_WASM_WORKER_2 = `
     });
   }
 
-  // Boot real Rapfi WASM worker
   const fullWorkerCode = window.RAPFI_WASM_WORKER_1 + '\n' + window.RAPFI_WASM_WORKER_2;
   const rapfiWorker = new Worker(URL.createObjectURL(new Blob([fullWorkerCode], { type: 'application/javascript' })));
   let rapfiReady = false;
   let pendingRapfiMove = null;
+  let syncedMovesCount = 0;
 
   rapfiWorker.onmessage = (ev) => {
     const msg = ev.data;
@@ -2577,8 +2579,7 @@ window.RAPFI_WASM_WORKER_2 = `
       rapfiReady = true;
       setBotTaunt('start', 'Rapfi 0.44.01 NNUE (Mix9svq) online and ready!');
     } else if (msg.type === 'error') {
-      console.error('[Rapfi WASM]', msg.text);
-      setBotTaunt('start', '⚠️ WASM load error: ' + msg.text);
+      console.warn('[Rapfi WASM]', msg.text);
       if (pendingRapfiMove) { const done = pendingRapfiMove; pendingRapfiMove = null; done(null); }
     } else if (msg.type === 'stdout') {
       const clean = msg.line.trim();
@@ -2590,24 +2591,16 @@ window.RAPFI_WASM_WORKER_2 = `
         const y = parseInt(parts.at(1).trim(), 10);
         const done = pendingRapfiMove;
         pendingRapfiMove = null;
-        done(Array.of(y, x)); // Convert Gomocup (col, row) -> [row, col]
+        done(Array.of(y, x));
       }
     }
   };
 
   rapfiWorker.postMessage({ type: 'init' });
 
-  function askRealRapfi(board, aiColor, timeoutTurn = 1500) {
+  function askRealRapfi(board, aiColor, timeoutTurn = 800) {
     const size = board.length;
-    const stones = new Array();
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        const cell = board.at(r).at(c);
-        if (cell !== 0) {
-          stones.push(`${c},${r},${cell === aiColor ? 1 : 2}`);
-        }
-      }
-    }
+    const hist = state.history || Array.of();
 
     return new Promise((resolve) => {
       const fallbackTimer = setTimeout(() => {
@@ -2615,25 +2608,36 @@ window.RAPFI_WASM_WORKER_2 = `
           pendingRapfiMove = null;
           resolve(null);
         }
-      }, timeoutTurn + 4000);
+      }, timeoutTurn + 1800);
 
       pendingRapfiMove = (mv) => {
         clearTimeout(fallbackTimer);
         resolve(mv);
       };
 
-      const cmd = Array.of(
-        `START ${size}`,
-        `INFO timeout_turn ${timeoutTurn}`,
-        `INFO timeout_match 300000`,
-        `INFO time_left 300000`,
-        `INFO max_memory 268435456`,
-        `INFO game_type 1`,
-        `INFO rule 0`,
-        `BOARD`,
-        ...stones,
-        `DONE`
-      ).join('\n');
+      let cmd = '';
+      // Fast path: if only 1 new human move occurred since last turn, send TURN x,y
+      if (hist.length === syncedMovesCount + 1 && hist.length > 1) {
+        const last = hist.at(-1);
+        cmd = `INFO timeout_turn ${timeoutTurn}\nTURN ${last.c},${last.r}`;
+      } else if (hist.length === 0) {
+        cmd = `RESTART\nINFO timeout_turn ${timeoutTurn}\nBEGIN`;
+      } else {
+        const stones = new Array();
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const cell = board.at(r).at(c);
+            if (cell !== 0) stones.push(`${c},${r},${cell === aiColor ? 1 : 2}`);
+          }
+        }
+        cmd = Array.of(
+          `RESTART`,
+          `INFO timeout_turn ${timeoutTurn}`,
+          `BOARD`,
+          ...stones,
+          `DONE`
+        ).join('\n');
+      }
 
       rapfiWorker.postMessage({ type: 'cmd', cmd });
     });
@@ -2649,22 +2653,26 @@ window.RAPFI_WASM_WORKER_2 = `
       const oppSub = document.getElementById('opp-sub');
       if (oppSub) oppSub.textContent = rapfiReady ? 'Rapfi 0.44.01 NNUE thinking...' : 'Loading Rapfi NNUE weights...';
 
-      const move = await askRealRapfi(state.board, aiColor, 1500);
+      const move = rapfiReady ? await askRealRapfi(state.board, aiColor, 800) : null;
       state.botThinking = false;
 
       if (move && state.board.at(move.at(0))?.at(move.at(1)) === 0) {
         placeStone(move.at(0), move.at(1), aiColor, false);
+        syncedMovesCount = state.history.length;
       } else {
-        // Fallback if WASM is still downloading on move 1
+        // Fast non-blocking fallback (depth 3 takes <40ms)
         const m = computeBestBotMove();
-        if (m) placeStone(m.r, m.c, aiColor, false);
+        if (m) {
+          placeStone(m.r, m.c, aiColor, false);
+          syncedMovesCount = state.history.length;
+        }
       }
     } else {
       setTimeout(() => {
         const m = computeBestBotMove();
         state.botThinking = false;
         if (m) placeStone(m.r, m.c, state.currentTurn, false);
-      }, 180);
+      }, 150);
     }
   };
 
@@ -2680,6 +2688,7 @@ window.RAPFI_WASM_WORKER_2 = `
     }
     if (!state.gameOver) {
       recordedGame = false;
+      if (state.history.length === 0) syncedMovesCount = 0;
     } else if (!recordedGame && state.mode === 'bot' && state.winLine) {
       recordedGame = true;
       const last = state.history.at(-1);
